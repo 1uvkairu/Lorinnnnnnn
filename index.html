@@ -1,0 +1,1644 @@
+<!DOCTYPE html>
+<html lang="en"><head><script data-bard-client-injected="true">(function(firebaseConfig, initialAuthToken, appId) {
+        window.__firebase_config = firebaseConfig;
+        window.__initial_auth_token = initialAuthToken;
+        window.__app_id = appId;
+            })("\n{\n  \"apiKey\": \"AIzaSyCqyCcs2R2e7AegGjvFAwG98wlamtbHvZY\",\n  \"authDomain\": \"bard-frontend.firebaseapp.com\",\n  \"projectId\": \"bard-frontend\",\n  \"storageBucket\": \"bard-frontend.firebasestorage.app\",\n  \"messagingSenderId\": \"175205271074\",\n  \"appId\": \"1:175205271074:web:2b7bd4d34d33bf38e6ec7b\"\n}\n","eyJhbGciOiJSUzI1NiIsImtpZCI6IjExNjRiNzdiNDMzZDdhMDAyMWI4NjE4YjhjYTU3ZTMyZGI5MWUxMTMiLCJ0eXAiOiJKV1QifQ.eyJzdWIiOiJmaXJlYmFzZS1hZG1pbnNkay1mYnN2Y0BiYXJkLWZyb250ZW5kLmlhbS5nc2VydmljZWFjY291bnQuY29tIiwiYXVkIjoiaHR0cHM6Ly9pZGVudGl0eXRvb2xraXQuZ29vZ2xlYXBpcy5jb20vZ29vZ2xlLmlkZW50aXR5LmlkZW50aXR5dG9vbGtpdC52MS5JZGVudGl0eVRvb2xraXQiLCJ1aWQiOiIxNjk1MzI0NTk5NTg3MDkyMzE0NCIsImlzcyI6ImZpcmViYXNlLWFkbWluc2RrLWZic3ZjQGJhcmQtZnJvbnRlbmQuaWFtLmdzZXJ2aWNlYWNjb3VudC5jb20iLCJjbGFpbXMiOnsiYXBwSWQiOiJjX2E1ZGI3NTgwNDYyODk5YjJfaW5kZXguaHRtbC0yMjYifSwiZXhwIjoxNzk2MDY1MjEyLCJpYXQiOjE3OTYwNjE2MTIsImFsZyI6IlJTMjU2In0.NVMs71riGCoTmxSSYEpK6TQFwmJ-HffbV9pMdftw6WcfWDTZ-2zGu3a1VRZ6JA3EBgUIKj766cJcxThHh4bRS22N43y_cbZhnKDSoNCRZWJwDKnnI75tX-r041rezlf7iFJlW-HyVu_EYoHBTjwBXyWgEIMSkbonVrI582yt5k6yPygBXxfu_6yGyfnkGqHmqi46BklPLoyjWZNIyJb_KTmjM1ogvpm72yYrl--x2na_yjVciTvbv57aveWvDE4C9fQRF4dPiwn2niuidzW-6XnDpWa6UqMrNjzA7KzXYM73q4WWe5FV35P1QLwfwk8zkvYATcwJKJT30AyYEq709A","c_a5db7580462899b2_index.html-226")</script><script data-bard-client-injected="true">
+  document.addEventListener('input', (event) => {
+    if (event.target && (event.target.isContentEditable || event.target.hasAttribute('contenteditable'))) {
+      const clonedDoc = document.cloneNode(true);
+      const injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
+      injectedScripts.forEach(el => el.remove());
+      window.parent.postMessage({
+        type: 'inlineEdit',
+        html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
+      }, '*');
+    }
+  });
+</script><script data-bard-client-injected="true">(function(){'use strict';window.addEventListener("message",a=>{a.data&&a.data.type==="SUPPLEMENTAL_DATA_UPDATE"&&window.dispatchEvent(new CustomEvent("supplementaldataupdate",{detail:a.data.data}))});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const SCROLL_KEYS = new Set([
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    ' ', 'Spacebar', 'PageUp', 'PageDown', 'Home', 'End',
+  ]);
+  const HORIZONTAL_KEYS = new Set(['ArrowLeft', 'ArrowRight']);
+
+  function isTextEntryTarget(target) {
+    if (!target) return false;
+    const tagName = target.tagName;
+    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
+        tagName === 'SELECT' || target.isContentEditable === true;
+  }
+
+  // An element absorbs the key only if it both overflows on the axis being
+  // scrolled and is configured to scroll on that axis. The cheap dimension
+  // test runs first because getComputedStyle forces a style recalc, and this
+  // runs on every keypress. Each axis is read from its own longhand: the
+  // 'overflow' shorthand serializes as two values when the axes differ, which
+  // is the common 'overflow-x: hidden; overflow-y: auto' pane.
+  function canScroll(node, horizontal) {
+    const overflows = horizontal ? node.scrollWidth > node.clientWidth
+                                 : node.scrollHeight > node.clientHeight;
+    if (!overflows) return false;
+    const style = window.getComputedStyle(node);
+    const overflow = horizontal ? style.overflowX : style.overflowY;
+    return overflow === 'auto' || overflow === 'scroll';
+  }
+
+  // Walks up from the event target so nested scrollers keep their behavior.
+  // <body> is included because pages that pin the root height make it the
+  // scroll container.
+  function hasScrollableAncestor(target, horizontal) {
+    let node = target;
+    while (node && node !== document.documentElement) {
+      if (canScroll(node, horizontal)) return true;
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  function rootCanScroll(horizontal) {
+    const scroller = document.scrollingElement || document.documentElement;
+    if (!scroller) return false;
+    // Tolerate a pixel of rounding so subpixel layouts do not look scrollable.
+    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
+                      : scroller.scrollHeight > window.innerHeight + 1;
+  }
+
+  window.addEventListener('keydown', function(event) {
+    if (!SCROLL_KEYS.has(event.key)) return;
+    if (event.defaultPrevented) return;
+    // Alt and Meta turn arrows into browser history navigation, and Ctrl is
+    // reserved for shortcuts, so none of them are scroll intent.
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+
+    const target = event.target;
+    if (isTextEntryTarget(target)) return;
+
+    // Anything that can still absorb the scroll gets to keep it.
+    const horizontal = HORIZONTAL_KEYS.has(event.key);
+    if (rootCanScroll(horizontal)) return;
+    if (hasScrollableAncestor(target, horizontal)) return;
+
+    event.preventDefault();
+  }, {capture: true, passive: false});
+})();</script><script data-bard-client-injected="true">(function() {
+  // Ensure this script is executed only once
+  if (window.firebaseAuthBridgeScriptLoaded) {
+    return;
+  }
+  window.firebaseAuthBridgeScriptLoaded = true;
+
+  let nextTokenPromiseId = 0;
+
+  // Stores { resolve, reject } for ongoing token requests
+  const pendingTokenPromises = {};
+
+  // Listen for messages from the Host Application
+  window.addEventListener('message', function(event) {
+
+    const messageData = event.data;
+
+  if (messageData && messageData.type === 'RESOLVE_NEW_FIREBASE_TOKEN') {
+      const { success, token, error, promiseId } = messageData ?? {};
+      if (pendingTokenPromises[promiseId]) {
+        if (success) {
+          pendingTokenPromises[promiseId].resolve(token);
+        } else {
+          pendingTokenPromises[promiseId].reject(new Error(error || 'Token refresh failed from host.'));
+        }
+        delete pendingTokenPromises[promiseId];
+      }
+    }
+  });
+
+  // Expose a function for the Generated App to request a new Firebase token
+  window.requestNewFirebaseToken = function() {
+    const currentPromiseId = nextTokenPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingTokenPromises[currentPromiseId] = { resolve, reject };
+    });
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({
+        type: 'REQUEST_NEW_FIREBASE_TOKEN',
+        promiseId: currentPromiseId
+      }, '*');
+    } else {
+      pendingTokenPromises[currentPromiseId].reject(new Error('No parent window to request token from.'));
+      delete pendingTokenPromises[currentPromiseId];
+    }
+    return promise;
+  };
+})();</script><script data-bard-client-injected="true">
+let realOriginalGetUserMedia = null;
+if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+}
+
+(function() {
+  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
+    try {
+      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
+        get: function() {
+          return undefined; // Or throw an error
+        },
+        configurable: false
+      });
+    } catch (error) {
+      console.error("Error defining prototype getter:", error);
+    }
+  }
+})();
+
+(function() {
+  const pendingMediaResolvers = {};
+  let nextMediaPromiseId = 0;
+
+  function requestMediaPermissions(constraints) {
+    const mediaPromiseId = nextMediaPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingMediaResolvers[mediaPromiseId] = (granted) => {
+        delete pendingMediaResolvers[mediaPromiseId];
+        resolve(granted);
+      };
+    });
+
+    window.parent.postMessage({
+      type: 'requestMediaPermission',
+      constraints: constraints,
+      promiseId: mediaPromiseId,
+    }, '*');
+
+    return promise;
+  }
+
+  let originalGetUserMedia = realOriginalGetUserMedia;
+
+  function interceptGetUserMedia() {
+    if (navigator.mediaDevices) {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        value: function(constraints) {
+          return requestMediaPermissions(constraints).then((granted) => {
+            if (granted) {
+              if (originalGetUserMedia) {
+                return originalGetUserMedia(constraints);
+              } else {
+                throw new Error("Original getUserMedia not available.");
+              }
+            } else {
+              throw new DOMException('Permission denied', 'NotAllowedError');
+            }
+          });
+        },
+        writable: false,
+        configurable: false
+      });
+    }
+  }
+
+  interceptGetUserMedia();
+
+  const observer = new MutationObserver(function(mutationsList, observer) {
+    for (const mutation of mutationsList) {
+      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'childList' && mutation.addedNodes) {
+        mutation.addedNodes.forEach(node => {
+          if (node === navigator.mediaDevices) {
+            interceptGetUserMedia();
+          }
+        });
+      }
+    }
+  });
+
+  function interceptSpeechRecognition() {
+    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+      return;
+    }
+
+    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    const SpeechRecognitionWrapper = function(...args) {
+      const recognizer = new OriginalSpeechRecognition(...args);
+      const originalStart = recognizer.start.bind(recognizer);
+
+      recognizer.start = function() {
+        requestMediaPermissions({ audio: true }).then(granted => {
+          if (granted) {
+            originalStart();
+          } else {
+            const errorEvent = new SpeechRecognitionErrorEvent('error');
+            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
+            recognizer.dispatchEvent(errorEvent);
+          }
+        });
+      };
+
+      return recognizer;
+    };
+
+    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
+    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
+
+    if (window.SpeechRecognition) {
+      window.SpeechRecognition = SpeechRecognitionWrapper;
+    }
+    if (window.webkitSpeechRecognition) {
+      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
+    }
+  }
+
+  interceptSpeechRecognition();
+
+  window.addEventListener('message', function(event) {
+    if (event.data) {
+      if (event.data.type === 'resolveMediaPermission') {
+        const { promiseId, granted } = event.data;
+        if (pendingMediaResolvers[promiseId]) {
+          pendingMediaResolvers[promiseId](granted);
+        }
+      }
+    }
+  });
+
+})();</script><script ws-interception-config="{&quot;parentOrigin&quot;:&quot;https://gemini.google.com&quot;,&quot;proxiedDomains&quot;:[]}" data-bard-client-injected="true">(function(){'use strict';var u=typeof Object.defineProperties=="function"?Object.defineProperty:function(b,d,e){if(b==Array.prototype||b==Object.prototype)return b;b[d]=e.value;return b};function v(b){b=["object"==typeof globalThis&&globalThis,b,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var d=0;d<b.length;++d){var e=b[d];if(e&&e.Math==Math)return e}throw Error("Cannot find global object");}var w=v(this);
+function y(b,d){if(d)a:{var e=w;b=b.split(".");for(var h=0;h<b.length-1;h++){var k=b[h];if(!(k in e))break a;e=e[k]}b=b[b.length-1];h=e[b];d=d(h);d!=h&&d!=null&&u(e,b,{configurable:!0,writable:!0,value:d})}}function z(b){function d(h){return b.next(h)}function e(h){return b.throw(h)}return new Promise(function(h,k){function m(n){n.done?h(n.value):Promise.resolve(n.value).then(d,e).then(m,k)}m(b.next())})}y("globalThis",function(b){return b||w});/*
+
+ Copyright The Closure Library Authors.
+ SPDX-License-Identifier: Apache-2.0
+*/
+function A(b,d){function e(){}e.prototype=d.prototype;b.i=d.prototype;b.prototype=new e;b.prototype.constructor=b;b.h=function(h,k,m){for(var n=Array(arguments.length-2),p=2;p<arguments.length;p++)n[p-2]=arguments[p];return d.prototype[k].apply(h,n)}};function B(b,d,e="*"){function h(a){if(typeof a==="string")return F.encode(a).buffer;if(a instanceof ArrayBuffer)return a.slice(0);if(ArrayBuffer.isView(a))return a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);throw Error("Invalid data type");}function k(a){a=h(a);var f={type:"send",data:new Uint8Array(a)},g;(g=r)==null||g.postMessage(f,[a])}function m(){if(!r)throw Error("Data port not captured yet.");r.onmessage=a=>{if(a.data.type==="message"){a=new MessageEvent("message",{data:G.decode(a.data.data)});
+let f;(f=c.onmessage)==null||f.call(c,a);c.dispatchEvent(a)}}}function n(){if(!t)throw Error("Control port not captured yet.");t.onmessage=a=>{switch(a.data.type){case "open":l=1;var f=new Event("open"),g;(g=c.onopen)==null||g.call(c,f);c.dispatchEvent(f);q.forEach(H=>{k(H)});q=[];break;case "close":g=a.data;l=3;g=new CloseEvent("close",{code:g.code,reason:g.reason,wasClean:g.wasClean});(f=c.onclose)==null||f.call(c,g);c.dispatchEvent(g);break;case "error":l=3;f=new Event("error");let x;(x=c.onerror)==
+null||x.call(c,f);c.dispatchEvent(f)}}}function p(a){return z(function*(){var f=new MessageChannel;t=f.port1;var g=new MessageChannel;r=g.port1;n();m();window.parent.postMessage({type:"websocket_open",portOrdering:["control","data"],url:b,protocols:a||[],connectionId:I},e,[f.port2,g.port2])}())}var c=Reflect.construct(EventTarget,[],new.target);c.CONNECTING=0;c.OPEN=1;c.CLOSING=2;c.CLOSED=3;c.url=b;c.binaryType="arraybuffer";c.protocol="";c.extensions="";var l=0,t=null,r=null,q=[],F=new TextEncoder,
+G=new TextDecoder;c.onopen=null;c.onmessage=null;c.onclose=null;c.onerror=null;Object.defineProperty(c,"readyState",{get:()=>l,enumerable:!0,configurable:!0});Object.defineProperty(c,"bufferedAmount",{get:()=>{var a=0;q.forEach(f=>{a+=typeof f==="string"?f.length:f.byteLength});return a},enumerable:!0,configurable:!0});var I=function(){var a;return((a=globalThis.crypto)==null?0:a.randomUUID)?globalThis.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,f=>{var g=Math.random()*
+16|0;return(f==="x"?g:g&3|8).toString(16)})}();c.send=a=>{if(l===1)a instanceof Blob?a.arrayBuffer().then(f=>{k(f)}):k(a);else if(l===0)if(typeof a==="string")q.push(a);else if(a instanceof ArrayBuffer||ArrayBuffer.isView(a))q.push(h(a));else throw Error("Sending Blob is not supported before the connection is open.");else console.debug("WebSocket send called in CLOSING or CLOSED state; ignored.")};c.close=(a=1E3,f="")=>{if(l!==2&&l!==3){l=2;a={type:"close",code:a,reason:f,wasClean:a===1E3};var g;
+(g=t)==null||g.postMessage(a)}};Promise.resolve().then(()=>p(d));return c}A(B,EventTarget);var C=document.currentScript,D=C==null?void 0:C.getAttribute("ws-interception-config");if(!D)throw Error("WebSocket Interceptor: Missing ws-interception-config attribute in the script tag.");var E=JSON.parse(D);if(!E.parentOrigin||typeof E.parentOrigin!=="string")throw Error("WebSocket Interceptor: Invalid parentOrigin in ws-interception-config");
+(function(b){var d=Object.getOwnPropertyDescriptor(window,"WebSocket");if(!d||d.writable||d.configurable)d=Object.assign(function(e,h){try{let k=(new URL(e)).hostname;if(b.proxiedDomains.some(m=>k===m||k.endsWith(`.${m}`)))return new B(e,h,b.parentOrigin)}catch(k){throw window.parent.postMessage({type:"websocket_blocked",url:e,reason:"blocked_invalid_url"},b.parentOrigin),new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");}window.parent.postMessage({type:"websocket_blocked",
+url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");},{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}),Object.defineProperty(window,"WebSocket",{value:d,writable:!1,configurable:!1})})({proxiedDomains:E.proxiedDomains||[],parentOrigin:E.parentOrigin});}).call(this);
+</script><script data-bard-client-injected="true">((function(modelInformation) {
+  const originalFetch = window.fetch;
+  // TODO: b/421908508 - Move these out of the script and match all generative AI model calls.
+  let googleLlmBaseApiUrls = [
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':streamGenerateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageEditModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageTransformModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.ttsModelName + ':generateContent',
+  ];
+  modelInformation.deprecatedTextModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+    );
+  });
+  modelInformation.deprecatedImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predict',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predictLongRunning',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedGenerateImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedImageTransformModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+
+  const pendingFetchResolvers = {};
+  let nextPromiseId = 0;
+
+  function handleStringInput(input, optionsArgument) {
+    const actualUrl = input;
+    const fetchCallArgs = [actualUrl, optionsArgument];
+    const effectiveOptions = optionsArgument || {};
+    const bodyForApiKeyCheck = effectiveOptions.body;
+    const bodyForPostMessage = effectiveOptions.body;
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  function handleRequestInput(input, optionsArgument) {
+    const actualUrl = input.url;
+    const fetchCallArgs = [input, optionsArgument];
+    const effectiveOptions = { method: input.method, headers: new Headers(input.headers) };
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (optionsArgument) {
+      if (optionsArgument.method) effectiveOptions.method = optionsArgument.method;
+      if (optionsArgument.headers) effectiveOptions.headers = new Headers(optionsArgument.headers);
+      if ('body' in optionsArgument) {
+        bodyForApiKeyCheck = optionsArgument.body;
+        bodyForPostMessage = optionsArgument.body;
+      } else {
+        bodyForApiKeyCheck = undefined;
+        bodyForPostMessage = input.body;
+      }
+    } else {
+      bodyForApiKeyCheck = undefined;
+      bodyForPostMessage = input.body;
+    }
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  window.fetch = function(input, optionsArgument) {
+    let actualUrl;
+    let fetchCallArgs;
+    let effectiveOptions = {};
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (typeof input === 'string') {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleStringInput(input, optionsArgument));
+    } else if (input instanceof Request) {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleRequestInput(input, optionsArgument));
+    } else {
+      return originalFetch.apply(window, [input, optionsArgument]);
+    }
+
+    effectiveOptions.method = effectiveOptions.method || 'GET';
+    if (!effectiveOptions.headers) {
+      effectiveOptions.headers = new Headers();
+    }
+
+
+    if (typeof actualUrl === 'string' && googleLlmBaseApiUrls.some((url) => actualUrl.startsWith(url))) {
+      let apiKeyIsNull = true;
+
+      const regex = new RegExp("models/([^:]+)");
+      const modelNameMatch = actualUrl.match(regex);
+      const modelName = modelNameMatch ? modelNameMatch[1] : 'unspecified';
+
+
+      try {
+        const urlObject = new URL(actualUrl);  // Use URL object for robust parsing
+        const apiKeyParam = urlObject.searchParams.get('key');
+        if (apiKeyParam) {
+          apiKeyIsNull = false;
+        }
+      } catch (e) {
+        // Continue checks even if URL parsing fails
+      }
+
+      if (apiKeyIsNull && effectiveOptions.headers) {
+        const h = new Headers(effectiveOptions.headers);
+        const apiKeyHeaderValue = h.get('X-API-Key') || h.get('x-api-key');
+        if (apiKeyHeaderValue) {
+          apiKeyIsNull = false;
+          return originalFetch.apply(window, fetchCallArgs);
+        }
+      }
+
+      if (apiKeyIsNull && effectiveOptions.method && ['POST', 'PUT', 'PATCH'].includes(effectiveOptions.method.toUpperCase()) && typeof bodyForApiKeyCheck === 'string') {
+        try {
+          const bodyData = JSON.parse(bodyForApiKeyCheck);
+          if (bodyData && bodyData.apiKey) {
+            apiKeyIsNull = false;
+            return originalFetch.apply(window, fetchCallArgs);
+          }
+        } catch (e) {
+          // Ignore JSON parsing errors
+        }
+      }
+
+      if(apiKeyIsNull) {
+        const promiseId = nextPromiseId++;
+        const promise = new Promise((resolve) => {
+          pendingFetchResolvers[promiseId] = (resolvedResponse) => {
+            delete pendingFetchResolvers[promiseId];
+            resolve(resolvedResponse);
+          };
+        });
+
+        let serializedBodyForPostMessage;
+        if (typeof bodyForPostMessage === 'string' || bodyForPostMessage == null) {
+            serializedBodyForPostMessage = bodyForPostMessage;
+        } else if (bodyForPostMessage instanceof ReadableStream) {
+            serializedBodyForPostMessage = null;
+        } else {
+            try {
+                serializedBodyForPostMessage = JSON.stringify(bodyForPostMessage);
+            } catch (e) {
+                serializedBodyForPostMessage = null;
+            }
+        }
+
+        const messageOptions = {
+            method: effectiveOptions.method,
+            headers: Object.fromEntries(new Headers(effectiveOptions.headers).entries()),
+            body: serializedBodyForPostMessage
+        };
+
+        window.parent.postMessage({
+          type: 'requestFetch',
+          url: actualUrl,
+          modelName: modelName,
+          options: messageOptions,
+          promiseId: promiseId,
+        }, '*');
+
+        return promise;
+      }
+      return originalFetch.apply(window, fetchCallArgs);
+    }
+    return originalFetch.apply(window, fetchCallArgs);
+  };
+
+  window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'resolveFetch') {
+      const { promiseId, response } = event.data;
+      if (pendingFetchResolvers[promiseId]) {
+        try {
+          const reconstructedResponse = new Response(response.body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers: new Headers(response.headers),
+          });
+          pendingFetchResolvers[promiseId](reconstructedResponse);
+        } catch (error) {
+          pendingFetchResolvers[promiseId](new Response(null, { status: 500, statusText: "Interceptor Response Reconstruction Error" }));
+        }
+      }
+    }
+  });
+
+}))({"textModelName":"gemini-3-flash-preview","imageModelName":"imagen-4.0-generate-001","imageEditModelName":"gemini-3.1-flash-image","imageTransformModelName":"gemini-3-pro-image","videoModelName":"veo-2.0-generate-001","ttsModelName":"gemini-2.5-flash-preview-tts","deprecatedTextModelNames":["gemini-2.0-flash","gemini-2.5-flash","gemini-2.5-flash-preview-04-17","gemini-2.5-flash-preview-05-20","gemini-2.5-flash-preview-09-2025"],"deprecatedImageModelNames":["imagen-3.0-generate-001","imagen-3.0-generate-002"],"deprecatedGenerateImageModelNames":["gemini-2.5-flash-image-preview","gemini-2.5-flash-image","gemini-3.1-flash-image-preview"],"deprecatedImageTransformModelNames":["gemini-3-pro-image-preview-11-2025"]})</script><script data-bard-client-injected="true">(function() {
+  const OVERLAY_SELECTOR =
+    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"]';
+
+  function isVisibleOverlay(element) {
+    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
+      return false;
+    }
+    if (window.getComputedStyle(element).visibility === 'hidden') {
+      return false;
+    }
+    for (let cur = element; cur; cur = cur.parentElement) {
+      if (window.getComputedStyle(cur).display === 'none') {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function hasOpenOverlay() {
+    const candidates = document.querySelectorAll(OVERLAY_SELECTOR);
+    for (let i = 0; i < candidates.length; i++) {
+      if (isVisibleOverlay(candidates[i])) {
+        return true;
+      }
+    }
+    try {
+      if (document.querySelector('[popover]:popover-open')) {
+        return true;
+      }
+    } catch (e) {
+      // Ignore engines that do not support :popover-open.
+    }
+    return false;
+  }
+
+  function isNonEmptySearchInput(target) {
+    return (
+      Boolean(target) &&
+      target.tagName === 'INPUT' &&
+      typeof target.type === 'string' &&
+      target.type.toLowerCase() === 'search' &&
+      typeof target.value === 'string' &&
+      target.value.length > 0
+    );
+  }
+
+  function shouldIgnoreEscape(event) {
+    return (
+      event.key !== 'Escape' ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.isComposing ||
+      event.repeat ||
+      event.keyCode === 229 ||
+      isNonEmptySearchInput(event.target)
+    );
+  }
+
+  let shouldIgnoreCaptureState = false;
+
+  window.addEventListener(
+    'keydown',
+    function(event) {
+      if (event.key === 'Escape') {
+        shouldIgnoreCaptureState =
+          hasOpenOverlay() || isNonEmptySearchInput(event.target);
+      }
+    },
+    {capture: true},
+  );
+
+  window.addEventListener('keydown', function(event) {
+    if (
+      shouldIgnoreEscape(event) ||
+      event.defaultPrevented ||
+      shouldIgnoreCaptureState
+    ) {
+      return;
+    }
+    const wasBlockedOnCapture = shouldIgnoreCaptureState;
+    queueMicrotask(function() {
+      if (event.defaultPrevented || wasBlockedOnCapture) {
+        return;
+      }
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({'type': 'escapeKey'}, '*');
+      }
+    });
+  });
+})();</script><script data-bard-client-injected="true">(function() {
+  function normalizeSlug(str) {
+    try {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^p{L}p{N}s_-]/gu, '')
+        .replace(/s+/g, '-');
+    } catch (e) {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9s_-]/g, '')
+        .replace(/s+/g, '-');
+    }
+  }
+
+  function findTargetElement(hash) {
+    if (!hash || hash === '#') {
+      return null;
+    }
+    const rawId = hash.startsWith('#') ? hash.slice(1) : hash;
+    let decodedId = rawId;
+    try {
+      decodedId = decodeURIComponent(rawId);
+    } catch (e) {
+      // Ignore URI malformed errors.
+    }
+
+    // 1. Direct ID match (raw and decoded).
+    let target = document.getElementById(rawId) || document.getElementById(decodedId);
+    if (target) {
+      return target;
+    }
+
+    // 2. Name attribute match (<a name="...">).
+    try {
+      if (typeof CSS !== 'undefined' && CSS.escape) {
+        target =
+          document.querySelector('[name="' + CSS.escape(rawId) + '"]') ||
+          document.querySelector('[name="' + CSS.escape(decodedId) + '"]');
+      } else {
+        const namedElements = document.getElementsByName(rawId);
+        if (namedElements && namedElements.length > 0) {
+          return namedElements[0];
+        }
+      }
+    } catch (e) {
+      // Ignore querySelector syntax errors.
+    }
+    if (target) {
+      return target;
+    }
+
+    // 3. Match heading text by slug (for Markdown TOCs where headings lack explicit IDs).
+    const targetSlug = normalizeSlug(decodedId);
+    if (targetSlug) {
+      for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
+        if (normalizeSlug(heading.textContent || '') === targetSlug) {
+          return heading;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  document.addEventListener('click', function(event) {
+    const target = event.target;
+    const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
+    if (!anchor) {
+      return;
+    }
+
+    const href = anchor.getAttribute('href');
+    if (
+      !href ||
+      href.trim().toLowerCase().startsWith('javascript:') ||
+      anchor.hasAttribute('download')
+    ) {
+      return;
+    }
+
+    // Check if the link is an in-page hash / anchor link.
+    if (href.startsWith('#')) {
+      event.preventDefault();
+      const targetElement = findTargetElement(href);
+      if (targetElement) {
+        targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+      }
+      return;
+    }
+
+    // Check if the URL has the same origin/pathname but with a hash.
+    try {
+      const url = new URL(anchor.href, window.location.href);
+      if (
+        url.hash &&
+        url.origin === window.location.origin &&
+        url.pathname === window.location.pathname
+      ) {
+        event.preventDefault();
+        const targetElement = findTargetElement(url.hash);
+        if (targetElement) {
+          targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+        }
+        return;
+      }
+    } catch (e) {
+      // Fall through if URL parsing fails.
+    }
+
+    // For all external or full navigation links, prevent iframe-level navigation
+    // (which breaks in AGSA WebView or sandboxed iframes) and ensure they open
+    // safely in a new tab/window.
+    if (anchor.target !== '_blank') {
+      event.preventDefault();
+      window.open(anchor.href, '_blank', 'noopener,noreferrer');
+    }
+  }, {capture: true});
+})();</script><script data-bard-client-injected="true">(function(){'use strict';function a(){window.parent.postMessage({type:"interaction"},"*")}window.addEventListener("click",a,{capture:!0,passive:!0});window.addEventListener("touchstart",a,{capture:!0,passive:!0});window.addEventListener("keydown",a,{capture:!0,passive:!0});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const originalConsoleLog = console.log;
+  const originalConsoleError = console.error;
+
+    /**
+   * Normalizes an error event or a promise rejection reason into a structured error object.
+   * @param {*} errorEventOrReason The error object or reason.
+   * @return {object} Structured error data { message, name, stack }.
+   */
+  function getErrorObject(errorEventOrReason) {
+    if (errorEventOrReason instanceof Error) {
+      return {
+        message: errorEventOrReason.message,
+        name: errorEventOrReason.name,
+        stack: errorEventOrReason.stack,
+      };
+    }
+    // Fallback for non-Error objects.
+    try {
+      return {
+        message: JSON.stringify(errorEventOrReason),
+        name: 'UnknownErrorType',
+        stack: null,
+      };
+    } catch (e) {
+      return {
+        message: String(errorEventOrReason),
+        name: 'UnknownErrorTypeNonStringifiable',
+        stack: null,
+      };
+    }
+  }
+
+  /**
+   * Converts an array of arguments (from log/error) into a single string.
+   * Handles Error objects specially to include their message and stack.
+   * @param {Array<*>} args - Arguments passed to console methods.
+   * @return {string} A string representation of the arguments.
+   */
+  function stringifyArgs(args) {
+    return args
+      .map((arg) => {
+        if (arg instanceof Error) {
+          const {message, stack} = arg;
+          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
+        }
+        if (typeof arg === 'object' && arg !== null) {
+          try {
+            return JSON.stringify(arg);
+          } catch (error) {
+            return '[Circular Object]';
+          }
+        } else {
+          return String(arg);
+        }
+      })
+      .join(' ');
+  }
+
+  console.log = function(...args) {
+    const logString = stringifyArgs(args);
+    window.parent.postMessage({ type: 'log', message: logString }, '*');
+    originalConsoleLog.apply(console, args);
+  };
+
+  console.error = function(...args) {
+    let errorData;
+    if (args.length > 0 && args[0] instanceof Error) {
+      const err = args[0];
+      // If the first arg is an Error, capture its details.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        ...getErrorObject(err),
+        rawArgsString: stringifyArgs(args.slice(1)),
+        timestamp: new Date().toISOString(),
+      };
+    } else {
+      // If not an Error object, treat all args as a general error message.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        message: stringifyArgs(args),
+        name: 'ConsoleLoggedError',
+        stack: null,
+        timestamp: new Date().toISOString(),
+      };
+    }
+    window.parent.postMessage(errorData, '*');
+    originalConsoleError.apply(console, args);
+  };
+
+  // Listen for global unhandled synchronous errors.
+  window.addEventListener('error', function(event) {
+    const errorDetails = event.error ? getErrorObject(event.error) : {
+      message: event.message,
+      name: 'GlobalError',
+      stack: null,
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+    };
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'global',
+      ...errorDetails,
+      message: errorDetails.message || event.message,
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+  // Listen for unhandled promise rejections (asynchronous errors).
+  window.addEventListener('unhandledrejection', function(event) {
+    const errorDetails = getErrorObject(event.reason);
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'unhandledrejection',
+      ...errorDetails,
+      message: errorDetails.message || 'Unhandled Promise Rejection',
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>for lorin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&amp;display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #000000;
+      color: #f8fafc;
+      font-family: 'Fira Code', 'Courier New', monospace;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #000000;
+    }
+
+    #ascii-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #ascii-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Minimal glowing caption matching the terminal aesthetic */
+    #caption {
+      position: fixed;
+      bottom: clamp(22px, 5vh, 44px);
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'Fira Code', 'Courier New', monospace;
+      font-size: clamp(13px, 2.2vw, 18px);
+      letter-spacing: 0.16em;
+      color: #ffd6e7;
+      text-shadow:
+        0 0 8px rgba(255, 133, 184, 0.85),
+        0 0 18px rgba(255, 77, 148, 0.55);
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 20;
+    }
+
+    /* Unobtrusive hover/tap control that fades out when idle */
+    #hud {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 30;
+      opacity: 0;
+      transition: opacity 0.45s ease;
+    }
+
+    #hud.visible,
+    #hud:hover,
+    #hud:focus-within {
+      opacity: 1;
+    }
+
+    #copy-btn {
+      font-family: 'Fira Code', monospace;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      color: #fbcfe8;
+      background: rgba(20, 10, 18, 0.78);
+      border: 1px solid rgba(244, 114, 182, 0.35);
+      padding: 7px 13px;
+      border-radius: 9999px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: all 0.2s ease;
+    }
+
+    #copy-btn:hover {
+      background: rgba(244, 114, 182, 0.2);
+      border-color: rgba(244, 114, 182, 0.75);
+      color: #ffffff;
+    }
+
+    #copy-btn:active {
+      transform: scale(0.96);
+    }
+
+    #toast {
+      position: fixed;
+      top: 56px;
+      right: 16px;
+      z-index: 40;
+      font-family: 'Fira Code', monospace;
+      font-size: 11px;
+      color: #ffffff;
+      background: rgba(219, 39, 119, 0.88);
+      border: 1px solid rgba(255, 192, 222, 0.5);
+      padding: 6px 12px;
+      border-radius: 9999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+  </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.visible{visibility:visible}</style></head>
+<body>
+  <div id="viewport">
+    <!-- High-DPI Z-Buffered 3D ASCII Terminal Canvas -->
+    <canvas id="ascii-canvas" width="1185" height="1035"></canvas>
+
+    <!-- Minimal Terminal Dedication -->
+    <div id="caption">for lorin</div>
+
+    <!-- Auto-fading GitHub Copy Control -->
+    <div id="hud" class="visible">
+      <button id="copy-btn" type="button" title="Copy standalone index.html for GitHub Pages">
+        Copy GitHub Code
+      </button>
+    </div>
+
+    <div id="toast" style="opacity: 0;">Copied index.html to clipboard</div>
+  </div>
+
+  <script>
+    (function () {
+      try {
+        const canvas = document.getElementById('ascii-canvas');
+        const ctx = canvas.getContext('2d', { alpha: false });
+        const hud = document.getElementById('hud');
+        const copyBtn = document.getElementById('copy-btn');
+        const toast = document.getElementById('toast');
+
+        // Classic donut.c / terminal ASCII luminance ramp from dimmest to brightest
+        const LUMINANCE_CHARS = ['.', ',', '-', '~', ':', ';', '=', '!', '*', '#', '$', '@', '%', 'o'];
+
+        // Pre-sampled 3D point cloud storing { x, y, z, nx, ny, nz, palette }
+        const points = [];
+
+        // Ambient 3D starry particles behind/around the bouquet
+        const stars = [];
+
+        /**
+         * Helper to add a 3D surface point with its outward surface normal
+         * Coordinate system:
+         *   +Y is UP (crown of bouquet), -Y is DOWN (stem tip)
+         *   X and Z span the horizontal cross-section
+         */
+        function addPoint(x, y, z, nx, ny, nz, palette) {
+          const len = Math.hypot(nx, ny, nz) || 1;
+          points.push({
+            x,
+            y,
+            z,
+            nx: nx / len,
+            ny: ny / len,
+            nz: nz / len,
+            palette
+          });
+        }
+
+        /**
+         * Build the complete volumetric 3D bouquet point cloud:
+         * 1. Conical pastel-pink wrapping paper funnel with ruffled upper rim & ribbon waist
+         * 2. Multiple 3D layered spiral roses/peonies at varying heights and tilts
+         * 3. 3D emerald/sage foliage leaves & inner stems
+         * 4. Delicate baby's breath white-pink accent florets
+         */
+        function buildBouquetMesh() {
+          points.length = 0;
+
+          // --- 1. CONICAL WRAPPING PAPER FUNNEL & SCALLOPED COLLAR ---
+          // y goes from -1.48 (bottom stem tip) up to +0.52 (ruffled upper paper rim)
+          const yMin = -1.48;
+          const yMax = 0.52;
+          const ySteps = 92;
+
+          for (let i = 0; i <= ySteps; i++) {
+            const t = i / ySteps; // 0 at bottom tip, 1 at top rim
+            const y = yMin + t * (yMax - yMin);
+
+            // Waist pinch around t = 0.24 (where ribbon ties the bouquet)
+            const waistPinch = Math.exp(-Math.pow((t - 0.24) / 0.065, 2)) * 0.055;
+            // Base conical expansion
+            let baseRadius = 0.045 + Math.pow(t, 1.18) * 1.12 - waistPinch;
+
+            // Upper collar flares wider and develops 7 organic paper folds
+            const collarFactor = Math.max(0, (t - 0.58) / 0.42);
+            const thetaSteps = Math.max(36, Math.floor(42 + t * 120));
+
+            for (let j = 0; j < thetaSteps; j++) {
+              const theta = (j / thetaSteps) * Math.PI * 2;
+
+              // Paper pleat / ruffle modulation
+              const foldWave =
+                Math.sin(theta * 5 + 0.4) * 0.08 * collarFactor +
+                Math.cos(theta * 9 - 0.8) * 0.035 * collarFactor +
+                Math.sin(theta * 3) * 0.03 * t;
+
+              // Scalloped top edge height modulation
+              const rimLift =
+                collarFactor *
+                (Math.sin(theta * 5 + 0.4) * 0.11 + Math.cos(theta * 3) * 0.07);
+
+              const r = Math.max(0.03, baseRadius + foldWave);
+              const py = y + rimLift;
+              const px = r * Math.cos(theta);
+              const pz = r * Math.sin(theta);
+
+              // Outward normal for conical surface
+              const nx = Math.cos(theta) * 0.88 + Math.cos(theta * 5) * 0.22 * collarFactor;
+              const ny = -0.44;
+              const nz = Math.sin(theta) * 0.88 + Math.sin(theta * 5) * 0.22 * collarFactor;
+
+              // Determine material zone
+              let palette = 'wrapper';
+              if (Math.abs(t - 0.24) < 0.028) {
+                palette = 'ribbon';
+              } else if (t < 0.15) {
+                palette = 'stem';
+              } else if (t > 0.93) {
+                palette = 'wrapperRim';
+              } else if (Math.sin(theta * 5 + 0.4) > 0.55 && t > 0.45) {
+                palette = 'wrapperHighlight';
+              }
+
+              addPoint(px, py, pz, nx, ny, nz, palette);
+            }
+          }
+
+          // --- 2. RIBBON BOW LOOPS AT THE WAIST ---
+          const bowY = yMin + 0.24 * (yMax - yMin);
+          const bowR = 0.25;
+          for (let side of [-1, 1]) {
+            for (let a = 0; a < 44; a++) {
+              const u = (a / 44) * Math.PI * 2;
+              const loopR = 0.11 * Math.sin(u);
+              const lx = side * (0.04 + Math.abs(Math.cos(u * 0.5)) * 0.18);
+              const ly = bowY + loopR * 0.75;
+              const lz = bowR + 0.04 + Math.sin(u) * 0.05;
+              addPoint(lx, ly, lz, lx, 0.2, 1, 'ribbon');
+            }
+          }
+
+          // --- 3. 3D SPIRAL ROSES & PEONIES ---
+          // Helper to orient a local flower normal/point along a tilt direction (dirX, dirY, dirZ)
+          function addRose(cx, cy, cz, dirX, dirY, dirZ, radius, height, layers, theme) {
+            const dLen = Math.hypot(dirX, dirY, dirZ) || 1;
+            const ux = dirX / dLen;
+            const uy = dirY / dLen;
+            const uz = dirZ / dLen;
+
+            // Orthonormal basis (right, forward, up = u)
+            let refX = 0, refY = 0, refZ = 1;
+            if (Math.abs(uz) > 0.9) {
+              refX = 1;
+              refZ = 0;
+            }
+            // right = ref x u
+            let rx = refY * uz - refZ * uy;
+            let ry = refZ * ux - refX * uz;
+            let rz = refX * uy - refY * ux;
+            const rLen = Math.hypot(rx, ry, rz) || 1;
+            rx /= rLen; ry /= rLen; rz /= rLen;
+
+            // forward = u x right
+            const fx = uy * rz - uz * ry;
+            const fy = uz * rx - ux * rz;
+            const fz = ux * ry - uy * rx;
+
+            // Spiral phyllotaxis / concentric cupped petals
+            const totalSamples = Math.floor(380 * (radius / 0.34));
+            const goldenAngle = 2.39996323;
+
+            for (let k = 0; k < totalSamples; k++) {
+              const frac = k / totalSamples; // 0 = tight center bud, 1 = outer petals
+              const angle = k * goldenAngle;
+
+              // Petal cupping & spiral layering
+              const petalTier = Math.floor(frac * layers);
+              const petalWave = Math.sin(angle * (3.5 + petalTier * 0.4) + petalTier * 1.1);
+              const radial = radius * Math.pow(frac, 0.62) * (1 + 0.14 * petalWave);
+
+              // Cupped profile: rises around mid-petals, curls outward at outer edge
+              const cup =
+                height *
+                (Math.sin(frac * Math.PI * 0.85) * 0.95 + 0.25 * (1 - frac) + 0.12 * petalWave);
+
+              const localX = radial * Math.cos(angle);
+              const localZ = radial * Math.sin(angle);
+              const localY = cup;
+
+              // Transform local flower coordinates into world bouquet space
+              const wx = cx + localX * rx + localY * ux + localZ * fx;
+              const wy = cy + localX * ry + localY * uy + localZ * fy;
+              const wz = cz + localX * rz + localY * uz + localZ * fz;
+
+              // Outward petal surface normal
+              const lnx = Math.cos(angle) * (0.45 + 0.5 * frac) + 0.25 * petalWave * Math.cos(angle);
+              const lny = 0.85 - 0.45 * frac;
+              const lnz = Math.sin(angle) * (0.45 + 0.5 * frac) + 0.25 * petalWave * Math.sin(angle);
+
+              const wnx = lnx * rx + lny * ux + lnz * fx;
+              const wny = lnx * ry + lny * uy + lnz * fy;
+              const wnz = lnx * rz + lny * uz + lnz * fz;
+
+              let pointPalette = theme;
+              if (frac < 0.22) {
+                pointPalette = 'roseCenter';
+              } else if (frac > 0.82 && petalWave > 0.35) {
+                pointPalette = 'roseEdge';
+              }
+
+              addPoint(wx, wy, wz, wnx, wny, wnz, pointPalette);
+            }
+          }
+
+          // Bouquet flower arrangement (13 volumetric 3D roses/peonies forming a lush dome)
+          const flowers = [
+            // Crown centerpiece blooms
+            { x: 0.00, y: 0.72, z: 0.04, dx: 0.00, dy: 1.0, dz: 0.08, r: 0.40, h: 0.32, l: 6, t: 'crimsonRose' },
+            { x: -0.34, y: 0.62, z: 0.26, dx: -0.45, dy: 0.85, dz: 0.35, r: 0.36, h: 0.28, l: 5, t: 'hotPinkRose' },
+            { x: 0.36, y: 0.60, z: 0.22, dx: 0.48, dy: 0.84, dz: 0.30, r: 0.36, h: 0.28, l: 5, t: 'peachRose' },
+            { x: 0.04, y: 0.64, z: -0.34, dx: 0.05, dy: 0.86, dz: -0.48, r: 0.35, h: 0.27, l: 5, t: 'hotPinkRose' },
+
+            // Mid-ring perimeter blooms
+            { x: -0.62, y: 0.44, z: -0.05, dx: -0.78, dy: 0.62, dz: -0.06, r: 0.34, h: 0.25, l: 5, t: 'pastelRose' },
+            { x: 0.62, y: 0.43, z: -0.08, dx: 0.78, dy: 0.62, dz: -0.10, r: 0.34, h: 0.25, l: 5, t: 'crimsonRose' },
+            { x: 0.00, y: 0.45, z: 0.58, dx: 0.00, dy: 0.64, dz: 0.76, r: 0.35, h: 0.26, l: 5, t: 'pastelRose' },
+            { x: -0.44, y: 0.45, z: -0.46, dx: -0.58, dy: 0.62, dz: -0.58, r: 0.33, h: 0.24, l: 5, t: 'peachRose' },
+            { x: 0.46, y: 0.45, z: -0.44, dx: 0.60, dy: 0.62, dz: -0.56, r: 0.33, h: 0.24, l: 5, t: 'pastelRose' },
+
+            // Lower rim accent roses
+            { x: -0.45, y: 0.35, z: 0.46, dx: -0.62, dy: 0.50, dz: 0.62, r: 0.30, h: 0.22, l: 4, t: 'crimsonRose' },
+            { x: 0.46, y: 0.35, z: 0.45, dx: 0.62, dy: 0.50, dz: 0.60, r: 0.30, h: 0.22, l: 4, t: 'hotPinkRose' },
+            { x: -0.76, y: 0.32, z: 0.22, dx: -0.88, dy: 0.42, dz: 0.25, r: 0.28, h: 0.20, l: 4, t: 'peachRose' },
+            { x: 0.76, y: 0.32, z: 0.20, dx: 0.88, dy: 0.42, dz: 0.24, r: 0.28, h: 0.20, l: 4, t: 'pastelRose' }
+          ];
+
+          for (const f of flowers) {
+            addRose(f.x, f.y, f.z, f.dx, f.dy, f.dz, f.r, f.h, f.l, f.t);
+          }
+
+          // --- 4. 3D EMERALD & SAGE FOLIAGE LEAVES ---
+          function addLeaf(baseX, baseY, baseZ, yaw, pitch, length, width) {
+            const uSteps = 16;
+            const vSteps = 9;
+            const cosY = Math.cos(yaw);
+            const sinY = Math.sin(yaw);
+            const cosP = Math.cos(pitch);
+            const sinP = Math.sin(pitch);
+
+            for (let i = 1; i <= uSteps; i++) {
+              const u = i / uSteps; // 0 = base, 1 = pointed leaf tip
+              // Tapered leaf blade silhouette
+              const halfW = width * Math.sin(Math.pow(u, 0.75) * Math.PI);
+              // Gentle downward arch along leaf length
+              const arch = -0.14 * u * u;
+
+              for (let j = -vSteps; j <= vSteps; j++) {
+                const v = j / vSteps; // -1 to +1 across width
+                const lx = v * halfW;
+                const ly = arch + Math.abs(v) * 0.03; // slight V-fold crease
+                const lz = u * length;
+
+                // Pitch rotation around X
+                const py = ly * cosP - lz * sinP;
+                const pz = ly * sinP + lz * cosP;
+                const px = lx;
+
+                // Yaw rotation around Y
+                const wx = baseX + px * cosY + pz * sinY;
+                const wy = baseY + py;
+                const wz = baseZ - px * sinY + pz * cosY;
+
+                // Normal pointing roughly upward & outward
+                const nly = 0.9;
+                const nlz = 0.25;
+                const npy = nly * cosP - nlz * sinP;
+                const npz = nly * sinP + nlz * cosP;
+                const wnx = npz * sinY;
+                const wny = npy;
+                const wnz = npz * cosY;
+
+                addPoint(
+                  wx,
+                  wy,
+                  wz,
+                  wnx,
+                  wny,
+                  wnz,
+                  Math.abs(v) < 0.25 ? 'leafVein' : 'foliage'
+                );
+              }
+            }
+          }
+
+          // Tuck 16 leaves around the bouquet rim and between flower clusters
+          const leafCount = 16;
+          for (let i = 0; i < leafCount; i++) {
+            const yaw = (i / leafCount) * Math.PI * 2 + 0.18;
+            const rBase = 0.52 + (i % 2) * 0.14;
+            const bx = Math.cos(yaw) * rBase;
+            const bz = Math.sin(yaw) * rBase;
+            const by = 0.34 + (i % 3) * 0.07;
+            const pitch = -0.35 - (i % 3) * 0.12;
+            addLeaf(bx, by, bz, yaw + Math.PI * 0.5, pitch, 0.52, 0.17);
+          }
+
+          // --- 5. DELICATE BABY'S BREATH / SPARKLE FLORETS ---
+          const floretCount = 42;
+          for (let i = 0; i < floretCount; i++) {
+            const phi = Math.acos(1 - (2 * (i + 0.5)) / floretCount) * 0.52;
+            const theta = i * 2.39996323;
+            const r = 0.88 + (i % 4) * 0.07;
+            const fx = r * Math.sin(phi) * Math.cos(theta);
+            const fy = 0.36 + r * Math.cos(phi) * 0.56;
+            const fz = r * Math.sin(phi) * Math.sin(theta);
+
+            // Small 5-point 3D cluster per floret
+            const offsets = [
+              [0, 0, 0],
+              [0.035, 0.02, 0],
+              [-0.035, 0.02, 0],
+              [0, 0.02, 0.035],
+              [0, -0.02, -0.035]
+            ];
+            for (const [ox, oy, oz] of offsets) {
+              addPoint(fx + ox, fy + oy, fz + oz, fx + ox, fy + oy, fz + oz, 'babysBreath');
+            }
+          }
+        }
+
+        /**
+         * Initialize ambient background stars matching the terminal space aesthetic
+         */
+        function initStars() {
+          stars.length = 0;
+          const starChars = ['.', '+', '*', 'o', '✦', '·'];
+          const starColors = [
+            '#ffffff',
+            '#fbcfe8',
+            '#f472b6',
+            '#fde68a',
+            '#bae6fd',
+            '#e9d5ff'
+          ];
+
+          for (let i = 0; i < 85; i++) {
+            stars.push({
+              nx: Math.random(), // normalized screen X [0..1]
+              ny: Math.random(), // normalized screen Y [0..1]
+              vx: (Math.random() - 0.5) * 0.008,
+              vy: -(Math.random() * 0.015 + 0.004), // gentle upward drift
+              phase: Math.random() * Math.PI * 2,
+              speed: 1.5 + Math.random() * 2.5,
+              char: starChars[i % starChars.length],
+              color: starColors[i % starColors.length]
+            });
+          }
+        }
+
+        /**
+         * Map material palette + lighting intensity [0..1] to crisp terminal RGB colors
+         */
+        function getShadedColor(palette, light) {
+          // Clamp light to [0.15, 1.0] so backfaces still have rich terminal color
+          const l = Math.max(0.18, Math.min(1.0, light));
+
+          switch (palette) {
+            case 'crimsonRose': {
+              const r = Math.round(145 + l * 110);
+              const g = Math.round(12 + l * 65);
+              const b = Math.round(58 + l * 82);
+              return `rgb(${r},${g},${b})`;
+            }
+            case 'hotPinkRose': {
+              const r = Math.round(165 + l * 90);
+              const g = Math.round(35 + l * 95);
+              const b = Math.round(105 + l * 95);
+              return `rgb(${r},${g},${b})`;
+            }
+            case 'pastelRose': {
+              const r = Math.round(180 + l * 75);
+              const g = Math.round(95 + l * 115);
+              const b = Math.round(135 + l * 105);
+              return `rgb(${r},${g},${b})`;
+            }
+            case 'peachRose': {
+              const r = Math.round(185 + l * 70);
+              const g = Math.round(85 + l * 105);
+              const b = Math.round(85 + l * 85);
+              return `rgb(${r},${g},${b})`;
+            }
+            case 'roseCenter': {
+              const r = Math.round(195 + l * 60);
+              const g = Math.round(135 + l * 95);
+              const b = Math.round(45 + l * 75);
+              return `rgb(${r},${g},${b})`;
+            }
+            case 'roseEdge': {
+              const r = Math.round(210 + l * 45);
+              const g = Math.round(150 + l * 95);
+              const b = Math.round(185 + l * 70);
+              return `rgb(${r},${g},${b})`;
+            }
+            case 'foliage': {
+              const r = Math.round(24 + l * 58);
+              const g = Math.round(115 + l * 125);
+              const b = Math.round(55 + l * 65);
+              return `rgb(${r},${g},${b})`;
+            }
+            case 'leafVein': {
+              const r = Math.round(65 + l * 85);
+              const g = Math.round(155 + l * 95);
+              const b = Math.round(85 + l * 75);
+              return `rgb(${r},${g},${b})`;
+            }
+            case 'stem': {
+              const r = Math.round(30 + l * 50);
+              const g = Math.round(110 + l * 100);
+              const b = Math.round(50 + l * 55);
+              return `rgb(${r},${g},${b})`;
+            }
+            case 'wrapper': {
+              const r = Math.round(165 + l * 85);
+              const g = Math.round(105 + l * 110);
+              const b = Math.round(135 + l * 105);
+              return `rgb(${r},${g},${b})`;
+            }
+            case 'wrapperHighlight':
+            case 'wrapperRim': {
+              const r = Math.round(195 + l * 60);
+              const g = Math.round(155 + l * 95);
+              const b = Math.round(175 + l * 80);
+              return `rgb(${r},${g},${b})`;
+            }
+            case 'ribbon': {
+              const r = Math.round(175 + l * 80);
+              const g = Math.round(25 + l * 70);
+              const b = Math.round(90 + l * 95);
+              return `rgb(${r},${g},${b})`;
+            }
+            case 'babysBreath': {
+              const r = Math.round(210 + l * 45);
+              const g = Math.round(195 + l * 60);
+              const b = Math.round(215 + l * 40);
+              return `rgb(${r},${g},${b})`;
+            }
+            default:
+              return '#ff99c8';
+          }
+        }
+
+        // Camera & rotation state
+        let angleY = 0; // Continuous horizontal spin around Y-axis
+        let angleX = 0.24; // Gentle forward tilt so viewer sees into the rose crown
+        let velocityY = 0.014; // Auto-spin angular speed
+        let isDragging = false;
+        let lastPointerX = 0;
+        let lastPointerY = 0;
+
+        // Grid dimensions and Z-buffer arrays
+        let cols = 0;
+        let rows = 0;
+        let cellW = 10;
+        let cellH = 16;
+        let zBuffer = new Float32Array(0);
+        let charBuffer = [];
+        let colorBuffer = [];
+
+        function resizeCanvas() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const width = window.innerWidth;
+          const height = window.innerHeight;
+
+          canvas.width = Math.floor(width * dpr);
+          canvas.height = Math.floor(height * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          // Responsive monospace character cell size
+          const minDim = Math.min(width, height);
+          const fontSize = Math.max(9, Math.min(14, Math.floor(minDim / 56)));
+          cellW = fontSize * 0.62;
+          cellH = fontSize * 1.12;
+
+          cols = Math.max(40, Math.floor(width / cellW));
+          rows = Math.max(30, Math.floor(height / cellH));
+
+          const totalCells = cols * rows;
+          zBuffer = new Float32Array(totalCells);
+          charBuffer = new Array(totalCells);
+          colorBuffer = new Array(totalCells);
+
+          ctx.font = `500 ${fontSize}px "Fira Code", "Courier New", monospace`;
+          ctx.textBaseline = 'top';
+        }
+
+        // Interactive Mouse / Touch Drag to rotate/tilt the 3D bouquet
+        function onPointerDown(e) {
+          isDragging = true;
+          const pt = e.touches ? e.touches[0] : e;
+          lastPointerX = pt.clientX;
+          lastPointerY = pt.clientY;
+          revealHud();
+        }
+
+        function onPointerMove(e) {
+          revealHud();
+          if (!isDragging) return;
+          const pt = e.touches ? e.touches[0] : e;
+          const dx = pt.clientX - lastPointerX;
+          const dy = pt.clientY - lastPointerY;
+          lastPointerX = pt.clientX;
+          lastPointerY = pt.clientY;
+
+          angleY += dx * 0.0085;
+          angleX = Math.max(-0.55, Math.min(0.85, angleX + dy * 0.0065));
+          velocityY = dx * 0.0018;
+        }
+
+        function onPointerUp() {
+          isDragging = false;
+        }
+
+        canvas.addEventListener('mousedown', onPointerDown);
+        window.addEventListener('mousemove', onPointerMove);
+        window.addEventListener('mouseup', onPointerUp);
+
+        canvas.addEventListener('touchstart', onPointerDown, { passive: true });
+        window.addEventListener('touchmove', onPointerMove, { passive: true });
+        window.addEventListener('touchend', onPointerUp);
+
+        // Auto-hide HUD button when idle so screen stays clean like the video
+        let hudTimer = null;
+        function revealHud() {
+          hud.classList.add('visible');
+          clearTimeout(hudTimer);
+          hudTimer = setTimeout(() => {
+            hud.classList.remove('visible');
+          }, 2600);
+        }
+        revealHud();
+
+        // Copy standalone HTML code for GitHub Pages
+        copyBtn.addEventListener('click', () => {
+          try {
+            const fullSource = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const textarea = document.createElement('textarea');
+            textarea.value = fullSource;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            toast.style.opacity = '1';
+            setTimeout(() => {
+              toast.style.opacity = '0';
+            }, 2200);
+          } catch (err) {
+            console.error('Copy error:', err);
+          }
+        });
+
+        // Main 60fps Z-Buffered 3D ASCII Render Loop
+        let lastTime = performance.now();
+
+        function render(now) {
+          const dt = Math.min(0.05, (now - lastTime) / 1000);
+          lastTime = now;
+
+          // Smoothly relax spin velocity back to gentle continuous rotation
+          if (!isDragging) {
+            velocityY += (0.013 - velocityY) * 0.04;
+            angleY += velocityY;
+          }
+
+          const width = window.innerWidth;
+          const height = window.innerHeight;
+
+          // 1. Clear terminal viewport to pure pitch black
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(0, 0, width, height);
+
+          // 2. Render drifting starry particles in background
+          const timeSec = now * 0.001;
+          for (let i = 0; i < stars.length; i++) {
+            const s = stars[i];
+            s.nx = (s.nx + s.vx * dt + 1) % 1;
+            s.ny = (s.ny + s.vy * dt + 1) % 1;
+
+            const twinkle = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(timeSec * s.speed + s.phase));
+            ctx.globalAlpha = twinkle;
+            ctx.fillStyle = s.color;
+            ctx.fillText(s.char, s.nx * width, s.ny * height);
+          }
+          ctx.globalAlpha = 1.0;
+
+          // 3. Reset ASCII character & Z-depth buffers
+          zBuffer.fill(-Infinity);
+          charBuffer.fill(null);
+          colorBuffer.fill(null);
+
+          // Precompute rotation trig values
+          const cosY = Math.cos(angleY);
+          const sinY = Math.sin(angleY);
+          const cosX = Math.cos(angleX);
+          const sinX = Math.sin(angleX);
+
+          // Key light direction (front-top-right, normalized)
+          const lx = 0.42;
+          const ly = 0.72;
+          const lz = 0.55;
+
+          // Perspective projection scale adapted to viewport
+          const cameraDist = 3.55;
+          const aspectCorrection = cellH / cellW; // Corrects rectangular monospace character aspect
+          const projScale = Math.min(cols, rows * aspectCorrection) * 1.18;
+          const centerCol = cols * 0.5;
+          const centerRow = rows * 0.52; // Centered with room for "for lorin" below
+
+          // 4. Transform, light, project, and Z-buffer every 3D point
+          for (let i = 0; i < points.length; i++) {
+            const p = points[i];
+
+            // Rotate point around Y-axis (continuous turntable spin)
+            const x1 = p.x * cosY + p.z * sinY;
+            const z1 = -p.x * sinY + p.z * cosY;
+            const y1 = p.y;
+
+            // Rotate point around X-axis (viewing tilt)
+            const y2 = y1 * cosX - z1 * sinX;
+            const z2 = y1 * sinX + z1 * cosX;
+            const x2 = x1;
+
+            // Perspective divide (1 / z)
+            const invZ = 1 / (cameraDist - z2);
+            if (invZ <= 0) continue;
+
+            const screenCol = Math.round(centerCol + x2 * projScale * invZ);
+            const screenRow = Math.round(centerRow - (y2 * projScale * invZ) / aspectCorrection);
+
+            if (screenCol < 0 || screenCol >= cols || screenRow < 0 || screenRow >= rows) {
+              continue;
+            }
+
+            const idx = screenRow * cols + screenCol;
+
+            // Depth test: keep closest surface point to viewer
+            if (invZ > zBuffer[idx]) {
+              zBuffer[idx] = invZ;
+
+              // Rotate surface normal identically to compute diffuse luminance
+              const nx1 = p.nx * cosY + p.nz * sinY;
+              const nz1 = -p.nx * sinY + p.nz * cosY;
+              const ny1 = p.ny;
+
+              const ny2 = ny1 * cosX - nz1 * sinX;
+              const nz2 = ny1 * sinX + nz1 * cosX;
+              const nx2 = nx1;
+
+              // Lambertian dot product + rim light + ambient floor
+              const dot = nx2 * lx + ny2 * ly + nz2 * lz;
+              const rim = Math.max(0, 1 - Math.abs(nz2)) * 0.25;
+              const luminance = Math.max(0.08, Math.min(1.0, dot * 0.65 + 0.38 + rim));
+
+              const charIdx = Math.min(
+                LUMINANCE_CHARS.length - 1,
+                Math.floor(luminance * LUMINANCE_CHARS.length)
+              );
+
+              charBuffer[idx] = LUMINANCE_CHARS[charIdx];
+              colorBuffer[idx] = getShadedColor(p.palette, luminance);
+            }
+          }
+
+          // 5. Flush Z-buffered ASCII characters onto the terminal canvas
+          for (let r = 0; r < rows; r++) {
+            const rowOffset = r * cols;
+            const py = r * cellH;
+            for (let c = 0; c < cols; c++) {
+              const idx = rowOffset + c;
+              const ch = charBuffer[idx];
+              if (ch !== null) {
+                ctx.fillStyle = colorBuffer[idx];
+                ctx.fillText(ch, c * cellW, py);
+              }
+            }
+          }
+
+          requestAnimationFrame(render);
+        }
+
+        // Initialize geometry, particles, viewport, and start render loop
+        window.addEventListener('resize', resizeCanvas);
+        buildBouquetMesh();
+        initStars();
+        resizeCanvas();
+        requestAnimationFrame(render);
+      } catch (err) {
+        console.error('3D ASCII Bouquet initialization error:', err);
+      }
+    })();
+  </script>
+
+</body></html>
