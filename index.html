@@ -90,18 +90,24 @@
         // Pre-sampled 3D point cloud storing { x, y, z, nx, ny, nz, palette }
         const points = [];
 
+        // 3D point cloud for the dancing pink cat beside the bouquet
+        const catPoints = [];
+
         // Ambient 3D starry particles behind/around the bouquet
         const stars = [];
 
+        // Falling ASCII flowers & petals dropped by the dancing pink cat
+        const droppedFlowers = [];
+
         /**
-         * Helper to add a 3D surface point with its outward surface normal
+         * Helper to add a 3D surface point with its outward surface normal to a target array
          * Coordinate system:
          *   +Y is UP (crown of bouquet), -Y is DOWN (stem tip)
          *   X and Z span the horizontal cross-section
          */
-        function addPoint(x, y, z, nx, ny, nz, palette) {
+        function addPointToList(targetList, x, y, z, nx, ny, nz, palette) {
           const len = Math.hypot(nx, ny, nz) || 1;
-          points.push({
+          targetList.push({
             x,
             y,
             z,
@@ -110,6 +116,14 @@
             nz: nz / len,
             palette
           });
+        }
+
+        function addPoint(x, y, z, nx, ny, nz, palette) {
+          addPointToList(points, x, y, z, nx, ny, nz, palette);
+        }
+
+        function addCatPoint(x, y, z, nx, ny, nz, palette) {
+          addPointToList(catPoints, x, y, z, nx, ny, nz, palette);
         }
 
         /**
@@ -123,34 +137,27 @@
           points.length = 0;
 
           // --- 1. CONICAL WRAPPING PAPER FUNNEL & SCALLOPED COLLAR ---
-          // y goes from -1.48 (bottom stem tip) up to +0.52 (ruffled upper paper rim)
           const yMin = -1.48;
           const yMax = 0.52;
           const ySteps = 92;
 
           for (let i = 0; i <= ySteps; i++) {
-            const t = i / ySteps; // 0 at bottom tip, 1 at top rim
+            const t = i / ySteps;
             const y = yMin + t * (yMax - yMin);
 
-            // Waist pinch around t = 0.24 (where ribbon ties the bouquet)
             const waistPinch = Math.exp(-Math.pow((t - 0.24) / 0.065, 2)) * 0.055;
-            // Base conical expansion
-            let baseRadius = 0.045 + Math.pow(t, 1.18) * 1.12 - waistPinch;
-
-            // Upper collar flares wider and develops 7 organic paper folds
+            const baseRadius = 0.045 + Math.pow(t, 1.18) * 1.12 - waistPinch;
             const collarFactor = Math.max(0, (t - 0.58) / 0.42);
             const thetaSteps = Math.max(36, Math.floor(42 + t * 120));
 
             for (let j = 0; j < thetaSteps; j++) {
               const theta = (j / thetaSteps) * Math.PI * 2;
 
-              // Paper pleat / ruffle modulation
               const foldWave =
                 Math.sin(theta * 5 + 0.4) * 0.08 * collarFactor +
                 Math.cos(theta * 9 - 0.8) * 0.035 * collarFactor +
                 Math.sin(theta * 3) * 0.03 * t;
 
-              // Scalloped top edge height modulation
               const rimLift =
                 collarFactor *
                 (Math.sin(theta * 5 + 0.4) * 0.11 + Math.cos(theta * 3) * 0.07);
@@ -160,12 +167,10 @@
               const px = r * Math.cos(theta);
               const pz = r * Math.sin(theta);
 
-              // Outward normal for conical surface
               const nx = Math.cos(theta) * 0.88 + Math.cos(theta * 5) * 0.22 * collarFactor;
               const ny = -0.44;
               const nz = Math.sin(theta) * 0.88 + Math.sin(theta * 5) * 0.22 * collarFactor;
 
-              // Determine material zone
               let palette = 'wrapper';
               if (Math.abs(t - 0.24) < 0.028) {
                 palette = 'ribbon';
@@ -184,7 +189,7 @@
           // --- 2. RIBBON BOW LOOPS AT THE WAIST ---
           const bowY = yMin + 0.24 * (yMax - yMin);
           const bowR = 0.25;
-          for (let side of [-1, 1]) {
+          for (const side of [-1, 1]) {
             for (let a = 0; a < 44; a++) {
               const u = (a / 44) * Math.PI * 2;
               const loopR = 0.11 * Math.sin(u);
@@ -196,45 +201,38 @@
           }
 
           // --- 3. 3D SPIRAL ROSES & PEONIES ---
-          // Helper to orient a local flower normal/point along a tilt direction (dirX, dirY, dirZ)
           function addRose(cx, cy, cz, dirX, dirY, dirZ, radius, height, layers, theme) {
             const dLen = Math.hypot(dirX, dirY, dirZ) || 1;
             const ux = dirX / dLen;
             const uy = dirY / dLen;
             const uz = dirZ / dLen;
 
-            // Orthonormal basis (right, forward, up = u)
             let refX = 0, refY = 0, refZ = 1;
             if (Math.abs(uz) > 0.9) {
               refX = 1;
               refZ = 0;
             }
-            // right = ref x u
             let rx = refY * uz - refZ * uy;
             let ry = refZ * ux - refX * uz;
             let rz = refX * uy - refY * ux;
             const rLen = Math.hypot(rx, ry, rz) || 1;
             rx /= rLen; ry /= rLen; rz /= rLen;
 
-            // forward = u x right
             const fx = uy * rz - uz * ry;
             const fy = uz * rx - ux * rz;
             const fz = ux * ry - uy * rx;
 
-            // Spiral phyllotaxis / concentric cupped petals
             const totalSamples = Math.floor(380 * (radius / 0.34));
             const goldenAngle = 2.39996323;
 
             for (let k = 0; k < totalSamples; k++) {
-              const frac = k / totalSamples; // 0 = tight center bud, 1 = outer petals
+              const frac = k / totalSamples;
               const angle = k * goldenAngle;
 
-              // Petal cupping & spiral layering
               const petalTier = Math.floor(frac * layers);
               const petalWave = Math.sin(angle * (3.5 + petalTier * 0.4) + petalTier * 1.1);
               const radial = radius * Math.pow(frac, 0.62) * (1 + 0.14 * petalWave);
 
-              // Cupped profile: rises around mid-petals, curls outward at outer edge
               const cup =
                 height *
                 (Math.sin(frac * Math.PI * 0.85) * 0.95 + 0.25 * (1 - frac) + 0.12 * petalWave);
@@ -243,12 +241,10 @@
               const localZ = radial * Math.sin(angle);
               const localY = cup;
 
-              // Transform local flower coordinates into world bouquet space
               const wx = cx + localX * rx + localY * ux + localZ * fx;
               const wy = cy + localX * ry + localY * uy + localZ * fy;
               const wz = cz + localX * rz + localY * uz + localZ * fz;
 
-              // Outward petal surface normal
               const lnx = Math.cos(angle) * (0.45 + 0.5 * frac) + 0.25 * petalWave * Math.cos(angle);
               const lny = 0.85 - 0.45 * frac;
               const lnz = Math.sin(angle) * (0.45 + 0.5 * frac) + 0.25 * petalWave * Math.sin(angle);
@@ -268,22 +264,18 @@
             }
           }
 
-          // Bouquet flower arrangement (13 volumetric 3D roses/peonies forming a lush dome)
           const flowers = [
-            // Crown centerpiece blooms
             { x: 0.00, y: 0.72, z: 0.04, dx: 0.00, dy: 1.0, dz: 0.08, r: 0.40, h: 0.32, l: 6, t: 'crimsonRose' },
             { x: -0.34, y: 0.62, z: 0.26, dx: -0.45, dy: 0.85, dz: 0.35, r: 0.36, h: 0.28, l: 5, t: 'hotPinkRose' },
             { x: 0.36, y: 0.60, z: 0.22, dx: 0.48, dy: 0.84, dz: 0.30, r: 0.36, h: 0.28, l: 5, t: 'peachRose' },
             { x: 0.04, y: 0.64, z: -0.34, dx: 0.05, dy: 0.86, dz: -0.48, r: 0.35, h: 0.27, l: 5, t: 'hotPinkRose' },
 
-            // Mid-ring perimeter blooms
             { x: -0.62, y: 0.44, z: -0.05, dx: -0.78, dy: 0.62, dz: -0.06, r: 0.34, h: 0.25, l: 5, t: 'pastelRose' },
             { x: 0.62, y: 0.43, z: -0.08, dx: 0.78, dy: 0.62, dz: -0.10, r: 0.34, h: 0.25, l: 5, t: 'crimsonRose' },
             { x: 0.00, y: 0.45, z: 0.58, dx: 0.00, dy: 0.64, dz: 0.76, r: 0.35, h: 0.26, l: 5, t: 'pastelRose' },
             { x: -0.44, y: 0.45, z: -0.46, dx: -0.58, dy: 0.62, dz: -0.58, r: 0.33, h: 0.24, l: 5, t: 'peachRose' },
             { x: 0.46, y: 0.45, z: -0.44, dx: 0.60, dy: 0.62, dz: -0.56, r: 0.33, h: 0.24, l: 5, t: 'pastelRose' },
 
-            // Lower rim accent roses
             { x: -0.45, y: 0.35, z: 0.46, dx: -0.62, dy: 0.50, dz: 0.62, r: 0.30, h: 0.22, l: 4, t: 'crimsonRose' },
             { x: 0.46, y: 0.35, z: 0.45, dx: 0.62, dy: 0.50, dz: 0.60, r: 0.30, h: 0.22, l: 4, t: 'hotPinkRose' },
             { x: -0.76, y: 0.32, z: 0.22, dx: -0.88, dy: 0.42, dz: 0.25, r: 0.28, h: 0.20, l: 4, t: 'peachRose' },
@@ -304,29 +296,24 @@
             const sinP = Math.sin(pitch);
 
             for (let i = 1; i <= uSteps; i++) {
-              const u = i / uSteps; // 0 = base, 1 = pointed leaf tip
-              // Tapered leaf blade silhouette
+              const u = i / uSteps;
               const halfW = width * Math.sin(Math.pow(u, 0.75) * Math.PI);
-              // Gentle downward arch along leaf length
               const arch = -0.14 * u * u;
 
               for (let j = -vSteps; j <= vSteps; j++) {
-                const v = j / vSteps; // -1 to +1 across width
+                const v = j / vSteps;
                 const lx = v * halfW;
-                const ly = arch + Math.abs(v) * 0.03; // slight V-fold crease
+                const ly = arch + Math.abs(v) * 0.03;
                 const lz = u * length;
 
-                // Pitch rotation around X
                 const py = ly * cosP - lz * sinP;
                 const pz = ly * sinP + lz * cosP;
                 const px = lx;
 
-                // Yaw rotation around Y
                 const wx = baseX + px * cosY + pz * sinY;
                 const wy = baseY + py;
                 const wz = baseZ - px * sinY + pz * cosY;
 
-                // Normal pointing roughly upward & outward
                 const nly = 0.9;
                 const nlz = 0.25;
                 const npy = nly * cosP - nlz * sinP;
@@ -348,7 +335,6 @@
             }
           }
 
-          // Tuck 16 leaves around the bouquet rim and between flower clusters
           const leafCount = 16;
           for (let i = 0; i < leafCount; i++) {
             const yaw = (i / leafCount) * Math.PI * 2 + 0.18;
@@ -370,7 +356,6 @@
             const fy = 0.36 + r * Math.cos(phi) * 0.56;
             const fz = r * Math.sin(phi) * Math.sin(theta);
 
-            // Small 5-point 3D cluster per floret
             const offsets = [
               [0, 0, 0],
               [0.035, 0.02, 0],
@@ -380,6 +365,168 @@
             ];
             for (const [ox, oy, oz] of offsets) {
               addPoint(fx + ox, fy + oy, fz + oz, fx + ox, fy + oy, fz + oz, 'babysBreath');
+            }
+          }
+        }
+
+        /**
+         * Build a volumetric 3D pink cat mesh in local cat space (around origin, ~0.78 units tall)
+         */
+        function buildPinkCatMesh() {
+          catPoints.length = 0;
+
+          // 1. Rounded chubby torso (ellipsoid)
+          const bodyLat = 16;
+          const bodyLon = 24;
+          for (let i = 1; i < bodyLat; i++) {
+            const phi = (i / bodyLat) * Math.PI;
+            const sinP = Math.sin(phi);
+            const cosP = Math.cos(phi);
+            for (let j = 0; j < bodyLon; j++) {
+              const theta = (j / bodyLon) * Math.PI * 2;
+              const bx = 0.24 * sinP * Math.cos(theta);
+              const by = -0.22 + 0.25 * cosP;
+              const bz = 0.20 * sinP * Math.sin(theta);
+
+              const pal = (by < -0.14 && bz > 0.12 && Math.abs(bx) < 0.11)
+                ? 'catBelly'
+                : 'catBody';
+              addCatPoint(bx, by, bz, bx / 0.24, (by + 0.22) / 0.25, bz / 0.20, pal);
+            }
+          }
+
+          // 2. Round cat head above torso
+          const headLat = 18;
+          const headLon = 28;
+          for (let i = 1; i < headLat; i++) {
+            const phi = (i / headLat) * Math.PI;
+            const sinP = Math.sin(phi);
+            const cosP = Math.cos(phi);
+            for (let j = 0; j < headLon; j++) {
+              const theta = (j / headLon) * Math.PI * 2;
+              const hx = 0.25 * sinP * Math.cos(theta);
+              const hy = 0.14 + 0.21 * cosP;
+              const hz = 0.22 * sinP * Math.sin(theta);
+
+              // Rosy cheeks on front face
+              const isCheek =
+                hz > 0.16 &&
+                hy > 0.04 &&
+                hy < 0.14 &&
+                Math.abs(Math.abs(hx) - 0.12) < 0.055;
+
+              addCatPoint(
+                hx,
+                hy,
+                hz,
+                hx / 0.25,
+                (hy - 0.14) / 0.21,
+                hz / 0.22,
+                isCheek ? 'catCheek' : 'catHead'
+              );
+            }
+          }
+
+          // 3. Left & Right Pointed Cat Ears + Inner Ear Accents
+          for (const side of [-1, 1]) {
+            const earBaseX = side * 0.14;
+            const earBaseY = 0.30;
+            const earBaseZ = 0.02;
+
+            for (let hStep = 0; hStep <= 12; hStep++) {
+              const u = hStep / 12; // 0 = base, 1 = tip
+              const rEar = 0.095 * (1 - u * 0.85);
+              const ey = earBaseY + u * 0.19;
+              const ex = earBaseX + side * u * 0.045;
+
+              for (let aStep = 0; aStep < 14; aStep++) {
+                const ang = (aStep / 14) * Math.PI * 2;
+                const px = ex + rEar * Math.cos(ang);
+                const pz = earBaseZ + rEar * Math.sin(ang);
+
+                const isInner = pz > earBaseZ + 0.01 && u < 0.78;
+                addCatPoint(
+                  px,
+                  ey,
+                  pz,
+                  Math.cos(ang) + side * 0.35,
+                  0.45,
+                  Math.sin(ang),
+                  isInner ? 'catInnerEar' : 'catEar'
+                );
+              }
+            }
+          }
+
+          // 4. Expressive Eyes, Nose & ":3" Cat Mouth on Front (+Z)
+          for (const side of [-1, 1]) {
+            const eyeX = side * 0.09;
+            const eyeY = 0.15;
+            const eyeZ = 0.215;
+            for (let k = 0; k < 12; k++) {
+              const a = (k / 12) * Math.PI * 2;
+              addCatPoint(
+                eyeX + Math.cos(a) * 0.024,
+                eyeY + Math.sin(a) * 0.028,
+                eyeZ + 0.008,
+                0,
+                0,
+                1,
+                'catEye'
+              );
+            }
+          }
+
+          // Cute nose & w-mouth
+          addCatPoint(0, 0.095, 0.225, 0, 0, 1, 'catNose');
+          for (let m = -8; m <= 8; m++) {
+            const t = m / 8;
+            const mx = t * 0.075;
+            const my = 0.055 - Math.abs(Math.sin(t * Math.PI)) * 0.022;
+            addCatPoint(mx, my, 0.222, 0, 0, 1, 'catMouth');
+          }
+
+          // 5. Left & Right Dancing Paws (tagged with part: 'leftPaw' | 'rightPaw')
+          for (const side of [-1, 1]) {
+            const pawBaseX = side * 0.22;
+            const pawBaseY = -0.20;
+            for (let s = 0; s < 24; s++) {
+              const phi = Math.acos(1 - (2 * (s + 0.5)) / 24);
+              const theta = s * 2.39996323;
+              const px = pawBaseX + 0.075 * Math.sin(phi) * Math.cos(theta);
+              const py = pawBaseY + 0.065 * Math.cos(phi);
+              const pz = 0.08 + 0.075 * Math.sin(phi) * Math.sin(theta);
+              addCatPoint(
+                px,
+                py,
+                pz,
+                Math.sin(phi) * Math.cos(theta),
+                Math.cos(phi),
+                Math.sin(phi) * Math.sin(theta),
+                side < 0 ? 'leftPaw' : 'rightPaw'
+              );
+            }
+          }
+
+          // 6. Swishing Cat Tail on Back (-Z) (tagged with part: 'tail')
+          for (let tStep = 0; tStep <= 22; tStep++) {
+            const u = tStep / 22;
+            const tx = Math.sin(u * Math.PI * 1.4) * 0.14;
+            const ty = -0.34 + u * 0.34;
+            const tz = -0.19 - Math.sin(u * Math.PI) * 0.09;
+            const rTail = 0.048 * (1 - u * 0.35);
+
+            for (let a = 0; a < 10; a++) {
+              const ang = (a / 10) * Math.PI * 2;
+              addCatPoint(
+                tx + rTail * Math.cos(ang),
+                ty + rTail * Math.sin(ang) * 0.7,
+                tz,
+                Math.cos(ang),
+                Math.sin(ang),
+                -0.6,
+                'tail'
+              );
             }
           }
         }
@@ -410,6 +557,44 @@
               char: starChars[i % starChars.length],
               color: starColors[i % starColors.length]
             });
+          }
+        }
+
+        /**
+         * Initialize falling flowers & petals dropped by the dancing pink cat
+         */
+        function spawnDroppedFlower(originX, originY, initialBurst) {
+          const flowerGlyphs = ['❀', '✿', '❁', '✾', '*', 'o', '@'];
+          const flowerColors = [
+            '#ff70a6',
+            '#ff9ebb',
+            '#ffc2d9',
+            '#ff4d8d',
+            '#ffd6a5',
+            '#fff0f6'
+          ];
+          const idx = Math.floor(Math.random() * flowerGlyphs.length);
+
+          droppedFlowers.push({
+            x: originX + (Math.random() - 0.5) * 0.26,
+            y: originY + (Math.random() - 0.5) * 0.12,
+            z: (Math.random() - 0.5) * 0.35,
+            vx: (Math.random() - 0.5) * 0.28,
+            vy: -(0.32 + Math.random() * 0.35), // falls downward in 3D space
+            swayPhase: Math.random() * Math.PI * 2,
+            swaySpeed: 2.2 + Math.random() * 2.4,
+            swayAmp: 0.14 + Math.random() * 0.18,
+            glyph: flowerGlyphs[idx],
+            color: flowerColors[idx],
+            age: initialBurst ? Math.random() * 2.5 : 0,
+            maxAge: 3.4 + Math.random() * 1.8
+          });
+        }
+
+        function initDroppedFlowers() {
+          droppedFlowers.length = 0;
+          for (let i = 0; i < 28; i++) {
+            spawnDroppedFlower(1.12, -0.35 + (Math.random() - 0.5) * 0.9, true);
           }
         }
 
@@ -500,6 +685,41 @@
               const b = Math.round(215 + l * 40);
               return `rgb(${r},${g},${b})`;
             }
+            case 'catHead':
+            case 'catBody': {
+              const r = Math.round(195 + l * 60);
+              const g = Math.round(92 + l * 105);
+              const b = Math.round(145 + l * 95);
+              return `rgb(${r},${g},${b})`;
+            }
+            case 'catEar':
+            case 'tail': {
+              const r = Math.round(182 + l * 73);
+              const g = Math.round(72 + l * 102);
+              const b = Math.round(132 + l * 95);
+              return `rgb(${r},${g},${b})`;
+            }
+            case 'catInnerEar':
+            case 'catCheek':
+            case 'catBelly': {
+              const r = Math.round(215 + l * 40);
+              const g = Math.round(155 + l * 85);
+              const b = Math.round(188 + l * 67);
+              return `rgb(${r},${g},${b})`;
+            }
+            case 'leftPaw':
+            case 'rightPaw': {
+              const r = Math.round(205 + l * 50);
+              const g = Math.round(115 + l * 105);
+              const b = Math.round(162 + l * 88);
+              return `rgb(${r},${g},${b})`;
+            }
+            case 'catEye':
+              return '#2b091b';
+            case 'catNose':
+              return '#ff3b7f';
+            case 'catMouth':
+              return '#ffe6f0';
             default:
               return '#ff99c8';
           }
@@ -509,9 +729,13 @@
         let angleY = 0; // Continuous horizontal spin around Y-axis
         let angleX = 0.24; // Gentle forward tilt so viewer sees into the rose crown
         let velocityY = 0.014; // Auto-spin angular speed
+        let zoomFactor = 1.0; // Zoom multiplier (0.55 = zoomed out, 2.2 = zoomed in)
+        let targetZoomFactor = 1.0;
         let isDragging = false;
+        let isPinching = false;
         let lastPointerX = 0;
         let lastPointerY = 0;
+        let lastPinchDist = 0;
 
         // Grid dimensions and Z-buffer arrays
         let cols = 0;
@@ -531,7 +755,6 @@
           canvas.height = Math.floor(height * dpr);
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-          // Responsive monospace character cell size
           const minDim = Math.min(width, height);
           const fontSize = Math.max(9, Math.min(14, Math.floor(minDim / 56)));
           cellW = fontSize * 0.62;
@@ -550,7 +773,25 @@
         }
 
         // Interactive Mouse / Touch Drag to rotate/tilt the 3D bouquet
+        function getTouchDistance(touches) {
+          const dx = touches[0].clientX - touches[1].clientX;
+          const dy = touches[0].clientY - touches[1].clientY;
+          return Math.hypot(dx, dy);
+        }
+
+        function onWheel(e) {
+          e.preventDefault();
+          const zoomStep = e.deltaY > 0 ? 0.9 : 1.1;
+          targetZoomFactor = Math.max(0.55, Math.min(2.2, targetZoomFactor * zoomStep));
+        }
+
         function onPointerDown(e) {
+          if (e.touches && e.touches.length >= 2) {
+            isDragging = false;
+            isPinching = true;
+            lastPinchDist = getTouchDistance(e.touches);
+            return;
+          }
           isDragging = true;
           const pt = e.touches ? e.touches[0] : e;
           lastPointerX = pt.clientX;
@@ -558,6 +799,32 @@
         }
 
         function onPointerMove(e) {
+          if (e.touches && e.touches.length >= 2) {
+            isDragging = false;
+            const currentDist = getTouchDistance(e.touches);
+            if (!isPinching) {
+              isPinching = true;
+              lastPinchDist = currentDist;
+              return;
+            }
+            if (lastPinchDist > 0) {
+              const scaleDelta = currentDist / lastPinchDist;
+              targetZoomFactor = Math.max(0.55, Math.min(2.2, targetZoomFactor * scaleDelta));
+            }
+            lastPinchDist = currentDist;
+            return;
+          }
+
+          if (isPinching) {
+            isPinching = false;
+            if (e.touches && e.touches.length === 1) {
+              isDragging = true;
+              lastPointerX = e.touches[0].clientX;
+              lastPointerY = e.touches[0].clientY;
+            }
+            return;
+          }
+
           if (!isDragging) return;
           const pt = e.touches ? e.touches[0] : e;
           const dx = pt.clientX - lastPointerX;
@@ -570,10 +837,16 @@
           velocityY = dx * 0.0018;
         }
 
-        function onPointerUp() {
-          isDragging = false;
+        function onPointerUp(e) {
+          if (!e.touches || e.touches.length < 2) {
+            isPinching = false;
+          }
+          if (!e.touches || e.touches.length === 0) {
+            isDragging = false;
+          }
         }
 
+        canvas.addEventListener('wheel', onWheel, { passive: false });
         canvas.addEventListener('mousedown', onPointerDown);
         window.addEventListener('mousemove', onPointerMove);
         window.addEventListener('mouseup', onPointerUp);
@@ -594,6 +867,9 @@
             velocityY += (0.013 - velocityY) * 0.04;
             angleY += velocityY;
           }
+
+          // Smoothly interpolate zoom factor
+          zoomFactor += (targetZoomFactor - zoomFactor) * 0.14;
 
           const width = window.innerWidth;
           const height = window.innerHeight;
@@ -635,11 +911,11 @@
           // Perspective projection scale adapted to viewport
           const cameraDist = 3.55;
           const aspectCorrection = cellH / cellW; // Corrects rectangular monospace character aspect
-          const projScale = Math.min(cols, rows * aspectCorrection) * 1.18;
-          const centerCol = cols * 0.5;
+          const projScale = Math.min(cols, rows * aspectCorrection) * 1.18 * zoomFactor;
+          const centerCol = cols * 0.46; // Slightly left of center so dancing cat & falling flowers fit cleanly beside bouquet
           const centerRow = rows * 0.52; // Centered with room for "for lorin" below
 
-          // 4. Transform, light, project, and Z-buffer every 3D point
+          // 4. Transform, light, project, and Z-buffer every 3D bouquet point
           for (let i = 0; i < points.length; i++) {
             const p = points[i];
 
@@ -694,7 +970,107 @@
             }
           }
 
-          // 5. Flush Z-buffered ASCII characters onto the terminal canvas
+          // 5. Transform, animate, project, and Z-buffer the dancing pink cat on the right
+          const catBaseX = 1.12;
+          const catBaseY = -0.34 + Math.abs(Math.sin(timeSec * 5.2)) * 0.14;
+          const catBaseZ = 0.12;
+          const catDanceYaw = Math.sin(timeSec * 2.6) * 0.34;
+          const catDanceRoll = Math.sin(timeSec * 5.2) * 0.12;
+          const catDanceTilt = 0.14 + Math.cos(timeSec * 2.6) * 0.08;
+
+          const cCosYaw = Math.cos(catDanceYaw);
+          const cSinYaw = Math.sin(catDanceYaw);
+          const cCosRoll = Math.cos(catDanceRoll);
+          const cSinRoll = Math.sin(catDanceRoll);
+          const cCosTilt = Math.cos(catDanceTilt);
+          const cSinTilt = Math.sin(catDanceTilt);
+
+          const leftPawLift = Math.max(0, Math.sin(timeSec * 7.5)) * 0.15;
+          const rightPawLift = Math.max(0, -Math.sin(timeSec * 7.5)) * 0.15;
+          const tailWag = Math.sin(timeSec * 6.8) * 0.16;
+
+          for (let i = 0; i < catPoints.length; i++) {
+            const cp = catPoints[i];
+            let cx = cp.x;
+            let cy = cp.y;
+            let cz = cp.z;
+            let cnx = cp.nx;
+            let cny = cp.ny;
+            let cnz = cp.nz;
+
+            // Articulated paw & tail dance motion
+            if (cp.palette === 'leftPaw') {
+              cy += leftPawLift;
+              cx -= leftPawLift * 0.35;
+            } else if (cp.palette === 'rightPaw') {
+              cy += rightPawLift;
+              cx += rightPawLift * 0.35;
+            } else if (cp.palette === 'tail') {
+              cx += tailWag;
+              cy += Math.abs(tailWag) * 0.35;
+            }
+
+            // Roll around Z
+            const rx1 = cx * cCosRoll - cy * cSinRoll;
+            const ry1 = cx * cSinRoll + cy * cCosRoll;
+            const rz1 = cz;
+
+            // Dance yaw around Y
+            const rx2 = rx1 * cCosYaw + rz1 * cSinYaw;
+            const rz2 = -rx1 * cSinYaw + rz1 * cCosYaw;
+            const ry2 = ry1;
+
+            // Position cat in world space beside bouquet
+            const wx = catBaseX + rx2;
+            const wy = catBaseY + ry2;
+            const wz = catBaseZ + rz2;
+
+            // Apply camera tilt around X
+            const wyCam = wy * cCosTilt - wz * cSinTilt;
+            const wzCam = wy * cSinTilt + wz * cCosTilt;
+            const wxCam = wx;
+
+            const invZ = 1 / (cameraDist - wzCam);
+            if (invZ <= 0) continue;
+
+            const screenCol = Math.round(centerCol + wxCam * projScale * invZ);
+            const screenRow = Math.round(centerRow - (wyCam * projScale * invZ) / aspectCorrection);
+
+            if (screenCol < 0 || screenCol >= cols || screenRow < 0 || screenRow >= rows) {
+              continue;
+            }
+
+            const idx = screenRow * cols + screenCol;
+            if (invZ > zBuffer[idx]) {
+              zBuffer[idx] = invZ;
+
+              const rnx1 = cnx * cCosRoll - cny * cSinRoll;
+              const rny1 = cnx * cSinRoll + cny * cCosRoll;
+              const rnz1 = cnz;
+
+              const rnx2 = rnx1 * cCosYaw + rnz1 * cSinYaw;
+              const rnz2 = -rnx1 * cSinYaw + rnz1 * cCosYaw;
+              const rny2 = rny1;
+
+              const rnyCam = rny2 * cCosTilt - rnz2 * cSinTilt;
+              const rnzCam = rny2 * cSinTilt + rnz2 * cCosTilt;
+              const rnxCam = rnx2;
+
+              const dot = rnxCam * lx + rnyCam * ly + rnzCam * lz;
+              const rim = Math.max(0, 1 - Math.abs(rnzCam)) * 0.25;
+              const luminance = Math.max(0.12, Math.min(1.0, dot * 0.65 + 0.42 + rim));
+
+              const charIdx = Math.min(
+                LUMINANCE_CHARS.length - 1,
+                Math.floor(luminance * LUMINANCE_CHARS.length)
+              );
+
+              charBuffer[idx] = LUMINANCE_CHARS[charIdx];
+              colorBuffer[idx] = getShadedColor(cp.palette, luminance);
+            }
+          }
+
+          // 6. Flush Z-buffered ASCII characters onto the terminal canvas
           for (let r = 0; r < rows; r++) {
             const rowOffset = r * cols;
             const py = r * cellH;
@@ -708,13 +1084,50 @@
             }
           }
 
+          // 7. Spawn & update falling ASCII flowers dropped by the dancing pink cat
+          if (Math.random() < dt * 11) {
+            spawnDroppedFlower(catBaseX - 0.14, catBaseY - 0.12, false);
+          }
+
+          for (let i = droppedFlowers.length - 1; i >= 0; i--) {
+            const df = droppedFlowers[i];
+            df.age += dt;
+            df.x += df.vx * dt;
+            df.y += df.vy * dt;
+            df.swayPhase += df.swaySpeed * dt;
+
+            if (df.age >= df.maxAge || df.y < -1.55) {
+              droppedFlowers.splice(i, 1);
+              continue;
+            }
+
+            const swayX = df.x + Math.sin(df.swayPhase) * df.swayAmp;
+            const wyCam = df.y * cCosTilt - df.z * cSinTilt;
+            const wzCam = df.y * cSinTilt + df.z * cCosTilt;
+            const invZ = 1 / (cameraDist - wzCam);
+            if (invZ <= 0) continue;
+
+            const screenCol = Math.round(centerCol + swayX * projScale * invZ);
+            const screenRow = Math.round(centerRow - (wyCam * projScale * invZ) / aspectCorrection);
+
+            if (screenCol >= 0 && screenCol < cols && screenRow >= 0 && screenRow < rows) {
+              const fade = 1 - Math.max(0, (df.age - df.maxAge * 0.7) / (df.maxAge * 0.3));
+              ctx.globalAlpha = Math.max(0.15, Math.min(1, fade));
+              ctx.fillStyle = df.color;
+              ctx.fillText(df.glyph, screenCol * cellW, screenRow * cellH);
+            }
+          }
+          ctx.globalAlpha = 1.0;
+
           requestAnimationFrame(render);
         }
 
         // Initialize geometry, particles, viewport, and start render loop
         window.addEventListener('resize', resizeCanvas);
         buildBouquetMesh();
+        buildPinkCatMesh();
         initStars();
+        initDroppedFlowers();
         resizeCanvas();
         requestAnimationFrame(render);
       } catch (err) {
