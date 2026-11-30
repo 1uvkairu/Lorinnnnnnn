@@ -100,14 +100,11 @@
         const droppedFlowers = [];
 
         /**
-         * Helper to add a 3D surface point with its outward surface normal to a target array
-         * Coordinate system:
-         *   +Y is UP (crown of bouquet), -Y is DOWN (stem tip)
-         *   X and Z span the horizontal cross-section
+         * Helper to add a 3D bouquet surface point with its normalized outward normal
          */
-        function addPointToList(targetList, x, y, z, nx, ny, nz, palette) {
+        function addPoint(x, y, z, nx, ny, nz, palette) {
           const len = Math.hypot(nx, ny, nz) || 1;
-          targetList.push({
+          points.push({
             x,
             y,
             z,
@@ -118,25 +115,30 @@
           });
         }
 
-        function addPoint(x, y, z, nx, ny, nz, palette) {
-          addPointToList(points, x, y, z, nx, ny, nz, palette);
-        }
-
+        /**
+         * Helper to add a 3D My Melody surface point with its normalized outward normal
+         */
         function addCatPoint(x, y, z, nx, ny, nz, palette) {
-          addPointToList(catPoints, x, y, z, nx, ny, nz, palette);
+          const len = Math.hypot(nx, ny, nz) || 1;
+          catPoints.push({
+            x,
+            y,
+            z,
+            nx: nx / len,
+            ny: ny / len,
+            nz: nz / len,
+            palette
+          });
         }
 
         /**
-         * Build the complete volumetric 3D bouquet point cloud:
-         * 1. Conical pastel-pink wrapping paper funnel with ruffled upper rim & ribbon waist
-         * 2. Multiple 3D layered spiral roses/peonies at varying heights and tilts
-         * 3. 3D emerald/sage foliage leaves & inner stems
-         * 4. Delicate baby's breath white-pink accent florets
+         * Build the volumetric 3D ASCII bouquet point cloud (wrapping funnel, ribbon,
+         * layered 3D roses, leaves, and baby's breath florets)
          */
         function buildBouquetMesh() {
           points.length = 0;
 
-          // --- 1. CONICAL WRAPPING PAPER FUNNEL & SCALLOPED COLLAR ---
+          // 1. Conical pastel-pink wrapping paper funnel & ruffled rim
           const yMin = -1.48;
           const yMax = 0.52;
           const ySteps = 92;
@@ -144,7 +146,6 @@
           for (let i = 0; i <= ySteps; i++) {
             const t = i / ySteps;
             const y = yMin + t * (yMax - yMin);
-
             const waistPinch = Math.exp(-Math.pow((t - 0.24) / 0.065, 2)) * 0.055;
             const baseRadius = 0.045 + Math.pow(t, 1.18) * 1.12 - waistPinch;
             const collarFactor = Math.max(0, (t - 0.58) / 0.42);
@@ -152,12 +153,10 @@
 
             for (let j = 0; j < thetaSteps; j++) {
               const theta = (j / thetaSteps) * Math.PI * 2;
-
               const foldWave =
                 Math.sin(theta * 5 + 0.4) * 0.08 * collarFactor +
                 Math.cos(theta * 9 - 0.8) * 0.035 * collarFactor +
                 Math.sin(theta * 3) * 0.03 * t;
-
               const rimLift =
                 collarFactor *
                 (Math.sin(theta * 5 + 0.4) * 0.11 + Math.cos(theta * 3) * 0.07);
@@ -186,7 +185,7 @@
             }
           }
 
-          // --- 2. RIBBON BOW LOOPS AT THE WAIST ---
+          // 2. Ribbon bow loops at the waist
           const bowY = yMin + 0.24 * (yMax - yMin);
           const bowR = 0.25;
           for (const side of [-1, 1]) {
@@ -200,7 +199,7 @@
             }
           }
 
-          // --- 3. 3D SPIRAL ROSES & PEONIES ---
+          // 3. Layered 3D spiral roses
           function addRose(cx, cy, cz, dirX, dirY, dirZ, radius, height, layers, theme) {
             const dLen = Math.hypot(dirX, dirY, dirZ) || 1;
             const ux = dirX / dLen;
@@ -228,11 +227,9 @@
             for (let k = 0; k < totalSamples; k++) {
               const frac = k / totalSamples;
               const angle = k * goldenAngle;
-
               const petalTier = Math.floor(frac * layers);
               const petalWave = Math.sin(angle * (3.5 + petalTier * 0.4) + petalTier * 1.1);
               const radial = radius * Math.pow(frac, 0.62) * (1 + 0.14 * petalWave);
-
               const cup =
                 height *
                 (Math.sin(frac * Math.PI * 0.85) * 0.95 + 0.25 * (1 - frac) + 0.12 * petalWave);
@@ -269,13 +266,11 @@
             { x: -0.34, y: 0.62, z: 0.26, dx: -0.45, dy: 0.85, dz: 0.35, r: 0.36, h: 0.28, l: 5, t: 'hotPinkRose' },
             { x: 0.36, y: 0.60, z: 0.22, dx: 0.48, dy: 0.84, dz: 0.30, r: 0.36, h: 0.28, l: 5, t: 'peachRose' },
             { x: 0.04, y: 0.64, z: -0.34, dx: 0.05, dy: 0.86, dz: -0.48, r: 0.35, h: 0.27, l: 5, t: 'hotPinkRose' },
-
             { x: -0.62, y: 0.44, z: -0.05, dx: -0.78, dy: 0.62, dz: -0.06, r: 0.34, h: 0.25, l: 5, t: 'pastelRose' },
             { x: 0.62, y: 0.43, z: -0.08, dx: 0.78, dy: 0.62, dz: -0.10, r: 0.34, h: 0.25, l: 5, t: 'crimsonRose' },
             { x: 0.00, y: 0.45, z: 0.58, dx: 0.00, dy: 0.64, dz: 0.76, r: 0.35, h: 0.26, l: 5, t: 'pastelRose' },
             { x: -0.44, y: 0.45, z: -0.46, dx: -0.58, dy: 0.62, dz: -0.58, r: 0.33, h: 0.24, l: 5, t: 'peachRose' },
             { x: 0.46, y: 0.45, z: -0.44, dx: 0.60, dy: 0.62, dz: -0.56, r: 0.33, h: 0.24, l: 5, t: 'pastelRose' },
-
             { x: -0.45, y: 0.35, z: 0.46, dx: -0.62, dy: 0.50, dz: 0.62, r: 0.30, h: 0.22, l: 4, t: 'crimsonRose' },
             { x: 0.46, y: 0.35, z: 0.45, dx: 0.62, dy: 0.50, dz: 0.60, r: 0.30, h: 0.22, l: 4, t: 'hotPinkRose' },
             { x: -0.76, y: 0.32, z: 0.22, dx: -0.88, dy: 0.42, dz: 0.25, r: 0.28, h: 0.20, l: 4, t: 'peachRose' },
@@ -286,7 +281,7 @@
             addRose(f.x, f.y, f.z, f.dx, f.dy, f.dz, f.r, f.h, f.l, f.t);
           }
 
-          // --- 4. 3D EMERALD & SAGE FOLIAGE LEAVES ---
+          // 4. Foliage leaves
           function addLeaf(baseX, baseY, baseZ, yaw, pitch, length, width) {
             const uSteps = 16;
             const vSteps = 9;
@@ -346,7 +341,7 @@
             addLeaf(bx, by, bz, yaw + Math.PI * 0.5, pitch, 0.52, 0.17);
           }
 
-          // --- 5. DELICATE BABY'S BREATH / SPARKLE FLORETS ---
+          // 5. Baby's breath accent florets
           const floretCount = 42;
           for (let i = 0; i < floretCount; i++) {
             const phi = Math.acos(1 - (2 * (i + 0.5)) / floretCount) * 0.52;
@@ -370,12 +365,14 @@
         }
 
         /**
-         * Build a volumetric 3D pink cat mesh in local cat space (around origin, ~0.78 units tall)
+         * Build a volumetric 3D My Melody mesh in local space (around origin, ~0.82 units tall)
+         * Features her rounded pink hood, drooping left ear, upright/angled right ear,
+         * cute face cutout, yellow/gold bow accent on her ear, and dancing paws/tail.
          */
         function buildPinkCatMesh() {
           catPoints.length = 0;
 
-          // 1. Rounded chubby torso (ellipsoid)
+          // 1. Rounded chubby dress/body (ellipsoid)
           const bodyLat = 16;
           const bodyLon = 24;
           for (let i = 1; i < bodyLat; i++) {
@@ -385,17 +382,17 @@
             for (let j = 0; j < bodyLon; j++) {
               const theta = (j / bodyLon) * Math.PI * 2;
               const bx = 0.24 * sinP * Math.cos(theta);
-              const by = -0.22 + 0.25 * cosP;
-              const bz = 0.20 * sinP * Math.sin(theta);
+              const by = -0.22 + 0.24 * cosP;
+              const bz = 0.19 * sinP * Math.sin(theta);
 
-              const pal = (by < -0.14 && bz > 0.12 && Math.abs(bx) < 0.11)
-                ? 'catBelly'
-                : 'catBody';
-              addCatPoint(bx, by, bz, bx / 0.24, (by + 0.22) / 0.25, bz / 0.20, pal);
+              // Pink frilly apron/dress front & pink back
+              const isApron = by < -0.13 && bz > 0.11 && Math.abs(bx) < 0.13;
+              const pal = isApron ? 'catBelly' : 'catBody';
+              addCatPoint(bx, by, bz, bx / 0.24, (by + 0.22) / 0.24, bz / 0.19, pal);
             }
           }
 
-          // 2. Round cat head above torso
+          // 2. My Melody's rounded pink hood & inner face area
           const headLat = 18;
           const headLon = 28;
           for (let i = 1; i < headLat; i++) {
@@ -404,53 +401,81 @@
             const cosP = Math.cos(phi);
             for (let j = 0; j < headLon; j++) {
               const theta = (j / headLon) * Math.PI * 2;
-              const hx = 0.25 * sinP * Math.cos(theta);
+              const hx = 0.26 * sinP * Math.cos(theta);
               const hy = 0.14 + 0.21 * cosP;
               const hz = 0.22 * sinP * Math.sin(theta);
 
-              // Rosy cheeks on front face
+              // Face opening on front (+Z)
+              const faceDx = hx / 0.175;
+              const faceDy = (hy - 0.125) / 0.135;
+              const isFaceOpening = hz > 0.13 && (faceDx * faceDx + faceDy * faceDy) < 1.0;
+
+              // Rosy cheeks on sides of face
               const isCheek =
-                hz > 0.16 &&
-                hy > 0.04 &&
-                hy < 0.14 &&
-                Math.abs(Math.abs(hx) - 0.12) < 0.055;
+                isFaceOpening &&
+                hy > 0.055 &&
+                hy < 0.135 &&
+                Math.abs(Math.abs(hx) - 0.105) < 0.042;
+
+              let pal = 'catHead';
+              if (isCheek) {
+                pal = 'catCheek';
+              } else if (isFaceOpening) {
+                pal = 'catBelly';
+              }
 
               addCatPoint(
                 hx,
                 hy,
                 hz,
-                hx / 0.25,
+                hx / 0.26,
                 (hy - 0.14) / 0.21,
                 hz / 0.22,
-                isCheek ? 'catCheek' : 'catHead'
+                pal
               );
             }
           }
 
-          // 3. Left & Right Pointed Cat Ears + Inner Ear Accents
+          // 3. My Melody's signature ears:
+          //    Right ear (side = +1) stands upright with a slight outward angle
+          //    Left ear (side = -1) flops/droops gracefully outward and downward
           for (const side of [-1, 1]) {
-            const earBaseX = side * 0.14;
-            const earBaseY = 0.30;
-            const earBaseZ = 0.02;
+            const isDrooping = side < 0;
+            const earBaseX = side * 0.15;
+            const earBaseY = isDrooping ? 0.25 : 0.29;
+            const earBaseZ = 0.01;
 
-            for (let hStep = 0; hStep <= 12; hStep++) {
-              const u = hStep / 12; // 0 = base, 1 = tip
-              const rEar = 0.095 * (1 - u * 0.85);
-              const ey = earBaseY + u * 0.19;
-              const ex = earBaseX + side * u * 0.045;
+            for (let hStep = 0; hStep <= 14; hStep++) {
+              const u = hStep / 14; // 0 = base, 1 = tip
+              const rEar = 0.085 * (1 - u * 0.58);
+
+              let ex, ey, ez;
+              if (!isDrooping) {
+                // Upright/slightly tilted right hood ear
+                ex = earBaseX + u * 0.055;
+                ey = earBaseY + u * 0.22;
+                ez = earBaseZ - u * 0.015;
+              } else {
+                // Floppy/drooping left hood ear curving out & down
+                const droopCurve = Math.pow(u, 1.45);
+                ex = earBaseX - u * 0.14 - droopCurve * 0.04;
+                ey = earBaseY + Math.sin(u * Math.PI * 0.72) * 0.09 - droopCurve * 0.24;
+                ez = earBaseZ + Math.sin(u * Math.PI) * 0.035;
+              }
 
               for (let aStep = 0; aStep < 14; aStep++) {
                 const ang = (aStep / 14) * Math.PI * 2;
                 const px = ex + rEar * Math.cos(ang);
-                const pz = earBaseZ + rEar * Math.sin(ang);
+                const py = ey + rEar * Math.sin(ang) * (isDrooping ? 0.75 : 0.55);
+                const pz = ez + rEar * Math.sin(ang);
 
-                const isInner = pz > earBaseZ + 0.01 && u < 0.78;
+                const isInner = pz > ez + 0.008 && u > 0.15 && u < 0.85;
                 addCatPoint(
                   px,
-                  ey,
+                  py,
                   pz,
                   Math.cos(ang) + side * 0.35,
-                  0.45,
+                  Math.sin(ang) + (isDrooping ? -0.35 : 0.45),
                   Math.sin(ang),
                   isInner ? 'catInnerEar' : 'catEar'
                 );
@@ -458,16 +483,31 @@
             }
           }
 
-          // 4. Expressive Eyes, Nose & ":3" Cat Mouth on Front (+Z)
+          // 4. Cute yellow/gold bow accent near My Melody's right ear
+          const bowCenterX = 0.175;
+          const bowCenterY = 0.295;
+          const bowCenterZ = 0.145;
+          for (const lobe of [-1, 1]) {
+            for (let k = 0; k < 18; k++) {
+              const a = (k / 18) * Math.PI * 2;
+              const lx = bowCenterX + lobe * (0.025 + Math.abs(Math.cos(a * 0.5)) * 0.052);
+              const ly = bowCenterY + Math.sin(a) * 0.036;
+              const lz = bowCenterZ + Math.cos(a) * 0.022;
+              addCatPoint(lx, ly, lz, lobe * 0.5, Math.sin(a), 0.9, 'roseCenter');
+            }
+          }
+          addCatPoint(bowCenterX, bowCenterY, bowCenterZ + 0.018, 0, 0.2, 1, 'roseCenter');
+
+          // 5. Sweet eyes, tiny nose, and gentle smile on front (+Z)
           for (const side of [-1, 1]) {
-            const eyeX = side * 0.09;
-            const eyeY = 0.15;
+            const eyeX = side * 0.072;
+            const eyeY = 0.132;
             const eyeZ = 0.215;
             for (let k = 0; k < 12; k++) {
               const a = (k / 12) * Math.PI * 2;
               addCatPoint(
-                eyeX + Math.cos(a) * 0.024,
-                eyeY + Math.sin(a) * 0.028,
+                eyeX + Math.cos(a) * 0.021,
+                eyeY + Math.sin(a) * 0.027,
                 eyeZ + 0.008,
                 0,
                 0,
@@ -477,25 +517,25 @@
             }
           }
 
-          // Cute nose & w-mouth
-          addCatPoint(0, 0.095, 0.225, 0, 0, 1, 'catNose');
-          for (let m = -8; m <= 8; m++) {
-            const t = m / 8;
-            const mx = t * 0.075;
-            const my = 0.055 - Math.abs(Math.sin(t * Math.PI)) * 0.022;
+          // Tiny oval nose & gentle smile
+          addCatPoint(0, 0.102, 0.224, 0, 0, 1, 'catNose');
+          for (let m = -7; m <= 7; m++) {
+            const t = m / 7;
+            const mx = t * 0.045;
+            const my = 0.078 - (1 - t * t) * 0.012;
             addCatPoint(mx, my, 0.222, 0, 0, 1, 'catMouth');
           }
 
-          // 5. Left & Right Dancing Paws (tagged with part: 'leftPaw' | 'rightPaw')
+          // 6. Left & Right Dancing Paws (tagged with part: 'leftPaw' | 'rightPaw')
           for (const side of [-1, 1]) {
-            const pawBaseX = side * 0.22;
+            const pawBaseX = side * 0.21;
             const pawBaseY = -0.20;
             for (let s = 0; s < 24; s++) {
               const phi = Math.acos(1 - (2 * (s + 0.5)) / 24);
               const theta = s * 2.39996323;
-              const px = pawBaseX + 0.075 * Math.sin(phi) * Math.cos(theta);
-              const py = pawBaseY + 0.065 * Math.cos(phi);
-              const pz = 0.08 + 0.075 * Math.sin(phi) * Math.sin(theta);
+              const px = pawBaseX + 0.072 * Math.sin(phi) * Math.cos(theta);
+              const py = pawBaseY + 0.062 * Math.cos(phi);
+              const pz = 0.08 + 0.072 * Math.sin(phi) * Math.sin(theta);
               addCatPoint(
                 px,
                 py,
@@ -508,26 +548,23 @@
             }
           }
 
-          // 6. Swishing Cat Tail on Back (-Z) (tagged with part: 'tail')
-          for (let tStep = 0; tStep <= 22; tStep++) {
-            const u = tStep / 22;
-            const tx = Math.sin(u * Math.PI * 1.4) * 0.14;
-            const ty = -0.34 + u * 0.34;
-            const tz = -0.19 - Math.sin(u * Math.PI) * 0.09;
-            const rTail = 0.048 * (1 - u * 0.35);
-
-            for (let a = 0; a < 10; a++) {
-              const ang = (a / 10) * Math.PI * 2;
-              addCatPoint(
-                tx + rTail * Math.cos(ang),
-                ty + rTail * Math.sin(ang) * 0.7,
-                tz,
-                Math.cos(ang),
-                Math.sin(ang),
-                -0.6,
-                'tail'
-              );
-            }
+          // 7. Cute Pom-Pom Tail on Back (-Z) (tagged with part: 'tail')
+          for (let s = 0; s < 28; s++) {
+            const phi = Math.acos(1 - (2 * (s + 0.5)) / 28);
+            const theta = s * 2.39996323;
+            const rPom = 0.068;
+            const tx = rPom * Math.sin(phi) * Math.cos(theta);
+            const ty = -0.27 + rPom * Math.cos(phi);
+            const tz = -0.20 + rPom * Math.sin(phi) * Math.sin(theta);
+            addCatPoint(
+              tx,
+              ty,
+              tz,
+              Math.sin(phi) * Math.cos(theta),
+              Math.cos(phi),
+              Math.sin(phi) * Math.sin(theta),
+              'tail'
+            );
           }
         }
 
